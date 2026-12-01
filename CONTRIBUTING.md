@@ -19,7 +19,7 @@ By participating in this project, you agree to abide by our
 
 ### Prerequisites
 
-1. Install the .NET 10.0 SDK or later
+1. Install the .NET 10.0 SDK, plus the .NET 11 SDK to run `build.cs` (the build CI runs)
 2. Install an IDE (Visual Studio, VS Code with the C# Dev Kit, or JetBrains Rider)
 3. Fork and clone the repository
 
@@ -38,6 +38,21 @@ dotnet restore AdrMcp.slnx
 dotnet build AdrMcp.slnx
 dotnet test AdrMcp.slnx
 ```
+
+### Run the CI build locally
+
+CI runs `build.cs` at the repository root, an [Isotope](https://github.com/Atypical-Consulting/Isotope)
+file-based build that needs the .NET 11 SDK. Run the same targets on your machine:
+
+```bash
+dotnet run build.cs                  # list the targets
+dotnet run build.cs -- test          # restore, compile, test (the windows/macos legs)
+dotnet run build.cs -- coverage      # restore, compile, test with coverage + 80% gate (the ubuntu leg)
+dotnet run build.cs -- test --configuration Debug
+```
+
+The `coverage` target writes `AdrMcp.Tests/TestResults/coverage.cobertura.xml`, prints the line
+coverage, and fails under 80% or when the report is missing.
 
 ## How to Contribute
 
@@ -72,7 +87,7 @@ dotnet test AdrMcp.slnx
    - Update documentation if applicable
    - Keep commits focused and atomic
 
-3. **Build and test your changes**:
+3. **Build and test your changes** (`dotnet run build.cs -- coverage` runs what CI gates on):
    ```bash
    dotnet build AdrMcp.slnx
    dotnet test AdrMcp.slnx

@@ -88,6 +88,8 @@ The solution uses the new XML solution format, `AdrMcp.slnx`.
 ```bash
 dotnet build AdrMcp.slnx
 dotnet test AdrMcp.slnx
+dotnet run build.cs -- coverage   # what CI runs on ubuntu (needs the .NET 11 SDK)
 ```
 
-CI gates merges at **80% line coverage**. Keep new code covered.
+CI runs `build.cs` (an Isotope build; targets `restore`, `compile`, `test`, `coverage`) and
+gates merges at **80% line coverage**. Keep new code covered.
