@@ -23,65 +23,40 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # build.cs runs on the .NET 11 SDK (Isotope targets net11.0); the projects stay on net10.0,
+      # so the 10 runtime is still needed to run the tests.
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       # The repo has no packages.lock.json, so setup-dotnet's `cache: true` (which requires
       # lock files) cannot be used - cache the global NuGet package folder directly instead.
+      # build.cs is in the key because its `#:package Isotope@x` line is a package reference too.
       - name: Cache NuGet packages
         uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'build.cs') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
 
-      - name: Restore dependencies
-        run: dotnet restore
+      # The first `dotnet run build.cs` restores and compiles the file-based app silently; compiling
+      # it here shows that cost on its own line, and the next step reuses the compiled app.
+      - name: Compile build.cs
+        run: dotnet build build.cs
 
-      - name: Build
-        run: dotnet build --no-restore -c Release
-
-      # Coverage is only gated and uploaded on ubuntu (below), so only instrument the
-      # ubuntu leg - coverlet instrumentation on windows/macos was pure slowdown.
-      - name: Test
+      # build.cs owns restore, build and test (see CONTRIBUTING.md). Coverage is only gated and
+      # uploaded on ubuntu, so only that leg pays for coverlet instrumentation; the `coverage`
+      # target fails under 80% line coverage or when the cobertura report is missing.
+      - name: Build and test
         if: matrix.os != 'ubuntu-latest'
-        run: dotnet test --no-build -c Release
+        run: dotnet run build.cs -- test
 
-      - name: Test with Coverage
+      - name: Build, test with coverage, and check the 80% threshold
         if: matrix.os == 'ubuntu-latest'
-        run: |
-          dotnet test --no-build -c Release \
-            -p:CollectCoverage=true \
-            -p:CoverletOutputFormat=cobertura \
-            -p:CoverletOutput=./TestResults/coverage.cobertura.xml \
-            "-p:Include=[AdrMcp]*" \
-            "-p:Exclude=[AdrMcp.Tests]*" \
-            -p:ExcludeByFile="**/Program.cs" \
-            --logger "trx;LogFileName=test-results.trx"
-
-      - name: Check coverage threshold
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          # coverlet.msbuild writes the report to exactly this path (CoverletOutput above
-          # is resolved relative to the test project). Read it directly rather than
-          # searching - a filesystem-order-dependent `find | head -1` could pick up a
-          # GUID-named report from another collector that measures a different scope.
-          COVERAGE_FILE="AdrMcp.Tests/TestResults/coverage.cobertura.xml"
-          if [ ! -f "$COVERAGE_FILE" ]; then
-            echo "❌ No coverage report found at $COVERAGE_FILE"
-            exit 1
-          fi
-          echo "Found coverage report: $COVERAGE_FILE"
-          COVERAGE=$(grep -oP 'line-rate="\K[0-9.]+' "$COVERAGE_FILE" | head -1)
-          PERCENT=$(echo "$COVERAGE * 100" | bc)
-          echo "Coverage: $PERCENT%"
-          if (( $(echo "$PERCENT < 80" | bc -l) )); then
-            echo "❌ Coverage $PERCENT% is below the 80% threshold"
-            exit 1
-          fi
-          echo "✅ Coverage $PERCENT% meets the 80% threshold"
+        run: dotnet run build.cs -- coverage
 
       - name: Upload test results
         uses: actions/upload-artifact@v7

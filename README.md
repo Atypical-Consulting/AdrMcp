@@ -241,13 +241,17 @@ dotnet test AdrMcp.slnx        # unit tests + MCP-over-stdio integration tests
 dotnet pack AdrMcp/AdrMcp.csproj -c Release -o ./artifacts
 ```
 
+CI builds with [`build.cs`](build.cs), an [Isotope](https://github.com/Atypical-Consulting/Isotope)
+build (needs the .NET 11 SDK). `dotnet run build.cs` lists its targets; `dotnet run build.cs -- coverage`
+runs the ubuntu leg locally, 80% coverage gate included. See [CONTRIBUTING.md](CONTRIBUTING.md#run-the-ci-build-locally).
+
 ## Continuous integration
 
 CI/CD runs on GitHub Actions, modeled on [RoselineMCP](https://github.com/Atypical-Consulting/RoselineMCP):
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `ci.yml` | push / PR to `main`/`dev` | Build + test matrix (ubuntu/windows/macos); 80% line-coverage gate on ubuntu |
+| `ci.yml` | push / PR to `main`/`dev` | `dotnet run build.cs` matrix (ubuntu/windows/macos); 80% line-coverage gate on ubuntu |
 | `codeql.yml` | push / PR / weekly | CodeQL security analysis (C#) |
 | `pages.yml` | push to `site/**` on `dev` | Publish the landing page to GitHub Pages |
 | `release-please.yml` | push to `dev` | Maintain a release PR (Conventional Commits); on merge, publish NuGet + MCPB + MCP Registry + GHCR image |
