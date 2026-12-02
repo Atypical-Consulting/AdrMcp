@@ -35,7 +35,7 @@ dotnet run build.cs -- verify-pack mcpb --version X.Y.Z
 | `stamp` | — | Sets `.version` and `.packages[0].version` in `.mcp/server.json`, and `.version` in `mcpb/manifest.json`, to `--version` (release-please's generic updater can't reach nested JSON paths). Edits the files in place. |
 | `pack` | `compile`, `stamp` | Empties `./nupkg`, then `dotnet pack AdrMcp/AdrMcp.csproj -c Release --no-build -o ./nupkg`. |
 | `verify-pack` | `pack` | Reads `.mcp/server.json` inside the `.nupkg`; fails when it is missing or its version is not `--version`, naming both versions. |
-| `mcpb` | `stamp` | `npx -y @anthropic-ai/mcpb pack mcpb AdrMcp.mcpb` (needs Node.js; Linux or macOS, since `npx` is `npx.cmd` on Windows). |
+| `mcpb` | `stamp` | `npx -y @anthropic-ai/mcpb pack mcpb AdrMcp.mcpb` (needs Node.js). |
 
 `stamp` and `verify-pack` fail with `missing parameter 'version'` without `--version`. The package
 version itself still comes from `Directory.Build.props`, so a local dry run such as
