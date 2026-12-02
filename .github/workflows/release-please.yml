@@ -50,52 +50,31 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # build.cs runs on the .NET 11 SDK (Isotope targets net11.0), which also builds the net10.0
+      # projects, as in ci.yml.
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - uses: actions/setup-node@v6
         with:
           node-version: 'lts/*'
 
+      # build.cs is in the key because its `#:package Isotope@x` line is a package reference too.
       - name: Cache NuGet packages
         uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'build.cs') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
 
-      # release-please bumped Directory.Build.props (the package version). Stamp the JSON manifests
-      # to the same version here (release-please's generic updater doesn't touch nested JSON paths).
-      - name: Stamp MCP manifest and MCPB bundle to the release version
-        run: |
-          v="${{ needs.release-please.outputs.version }}"
-          jq --arg v "$v" '.version=$v | .packages[0].version=$v' .mcp/server.json > .mcp/server.json.tmp && mv .mcp/server.json.tmp .mcp/server.json
-          jq --arg v "$v" '.version=$v' mcpb/manifest.json > mcpb/manifest.tmp && mv mcpb/manifest.tmp mcpb/manifest.json
-
-      - name: Restore
-        run: dotnet restore
-
-      - name: Build
-        run: dotnet build --no-restore -c Release
-
-      - name: Pack
-        run: dotnet pack AdrMcp/AdrMcp.csproj -c Release --no-build -o ./nupkg
-
-      - name: Verify packaged MCP manifest
-        run: |
-          want="${{ needs.release-please.outputs.version }}"
-          pkg="$(ls ./nupkg/*.nupkg | head -1)"
-          echo "Inspecting $pkg (expecting version $want)"
-          manifest="$(unzip -p "$pkg" .mcp/server.json 2>/dev/null || true)"
-          [ -n "$manifest" ] || { echo "::error::.mcp/server.json missing from $pkg"; exit 1; }
-          got="$(echo "$manifest" | jq -r '.version')"
-          [ "$got" = "$want" ] || { echo "::error::packaged manifest version $got != $want"; exit 1; }
-          echo "Manifest OK: $want"
-
-      - name: Build MCPB bundle
-        run: npx -y @anthropic-ai/mcpb pack mcpb AdrMcp.mcpb
+      # release-please bumped Directory.Build.props (the package version). build.cs stamps the two
+      # JSON manifests to the same version (release-please's generic updater doesn't touch nested
+      # JSON paths), builds, packs to ./nupkg, checks the version of the .mcp/server.json inside the
+      # package, and builds AdrMcp.mcpb with `npx @anthropic-ai/mcpb pack`. See PUBLISH.md.
+      - name: Stamp, pack, verify and bundle
+        run: dotnet run build.cs -- verify-pack mcpb --version ${{ needs.release-please.outputs.version }}
 
       - name: Upload release assets
         env:
