@@ -54,8 +54,10 @@ Target mcpb = new("mcpb", ct => Sh.Run("npx", ["-y", "@anthropic-ai/mcpb", "pack
 return await Build.Run(args, restore, compile, test, coverage, stamp, pack, verifyPack, mcpb);
 
 // Params has no way to require an option, so the MissingParameter case is built here
-// (Atypical-Consulting/Isotope#74).
-Step WithVersion(Func<string, Step> work) => version is null ? new MissingParameter("version") : work(version);
+// (Atypical-Consulting/Isotope#74). A bare `--version` (an empty release output) reads as "true",
+// so a value that does not start with a digit counts as missing too.
+Step WithVersion(Func<string, Step> work) =>
+    version is [>= '0' and <= '9', ..] ? work(version) : new MissingParameter("version");
 
 // A failed check is not a tool, but Step in Isotope 0.1.0 has no case for it: ToolFailed carries the
 // reason (Atypical-Consulting/Isotope#70). Switch to CheckFailed(reason) once Isotope 0.2.0 ships.
@@ -86,8 +88,9 @@ static Step Stamp(string version)
     return new Ok();
 }
 
-// Writes the file as `jq` did before (two-space indent, characters unescaped, final newline), so the
-// stamped manifests stay byte for byte what the release used to ship.
+// Writes the file as `jq` did before (two-space indent, characters unescaped, final newline): the
+// current manifests come out byte for byte as jq wrote them. Characters outside the BMP (emoji)
+// would be escaped, where jq writes them raw.
 static void Rewrite(string path, Action<JsonNode> edit)
 {
     var json = JsonNode.Parse(File.ReadAllText(path))!;
