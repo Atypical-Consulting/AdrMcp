@@ -91,5 +91,6 @@ dotnet test AdrMcp.slnx
 dotnet run build.cs -- coverage   # what CI runs on ubuntu (needs the .NET 11 SDK)
 ```
 
-CI runs `build.cs` (an Isotope build; targets `restore`, `compile`, `test`, `coverage`) and
+CI runs `build.cs` (an Isotope build; targets `restore`, `compile`, `test`, `coverage`, plus the
+release targets `stamp`, `pack`, `verify-pack`, `mcpb` described in PUBLISH.md) and
 gates merges at **80% line coverage**. Keep new code covered.
