@@ -37,7 +37,7 @@
   <ItemGroup>
     <!-- Ship the README (NuGet package page) and the MCP registry manifest inside the package.
          The manifest MUST be present so `dnx`-based clients resolve the declared version; its
-         version is stamped to the release version by release-please.yml before packing. -->
+         version is stamped to the release version by build.cs's stamp target before packing. -->
     <None Include="../README.md" Pack="true" PackagePath="\" />
     <None Include="../.mcp/server.json" Pack="true" PackagePath=".mcp/server.json" />
   </ItemGroup>

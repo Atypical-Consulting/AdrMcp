@@ -11,14 +11,39 @@ driven by [Conventional Commits](https://www.conventionalcommits.org/), not manu
    `CHANGELOG.md`.
 2. **Merge the release PR** to ship. That tags `vX.Y.Z`, creates the GitHub Release, and — in the
    same workflow run, gated on `release_created` — packs and publishes:
-   - stamps `.mcp/server.json` + `mcpb/manifest.json` to the version, packs `AdrMcp`, verifies the
-     embedded manifest, builds the `.mcpb` bundle, attaches both to the Release;
+   - runs `dotnet run build.cs -- verify-pack mcpb --version X.Y.Z` (see
+     [Release targets](#release-targets-buildcs)), then attaches the `.nupkg` and the `.mcpb` bundle
+     to the Release;
    - pushes the package to **NuGet.org**;
    - publishes the manifest to the **MCP Registry** (GitHub OIDC);
    - builds and pushes a multi-arch image to **`ghcr.io/atypical-consulting/adr-mcp`**.
 
 `workflow_dispatch` runs the release-please job as a dry run (no release is created, so the
 publish/docker jobs are skipped).
+
+## Release targets (build.cs)
+
+The packaging half of the `publish` job is [`build.cs`](build.cs), the same Isotope build CI uses
+(needs the .NET 11 SDK). The release job runs one line:
+
+```bash
+dotnet run build.cs -- verify-pack mcpb --version X.Y.Z
+```
+
+| Target | Depends on | What it does |
+|---|---|---|
+| `stamp` | — | Sets `.version` and `.packages[0].version` in `.mcp/server.json`, and `.version` in `mcpb/manifest.json`, to `--version` (release-please's generic updater can't reach nested JSON paths). Edits the files in place. |
+| `pack` | `compile`, `stamp` | Empties `./nupkg`, then `dotnet pack AdrMcp/AdrMcp.csproj -c Release --no-build -o ./nupkg`. |
+| `verify-pack` | `pack` | Reads `.mcp/server.json` inside the `.nupkg`; fails when it is missing or its version is not `--version`, naming both versions. |
+| `mcpb` | `stamp` | `npx -y @anthropic-ai/mcpb pack mcpb AdrMcp.mcpb` (needs Node.js; Linux or macOS, since `npx` is `npx.cmd` on Windows). |
+
+`stamp` and `verify-pack` fail with `missing parameter 'version'` without `--version`. The package
+version itself still comes from `Directory.Build.props`, so a local dry run such as
+`dotnet run build.cs -- verify-pack mcpb --version 9.9.9` packs `AdrMcp.<props version>.nupkg` with a
+9.9.9 manifest; revert the stamped manifests afterwards (`git checkout -- .mcp/server.json mcpb/manifest.json`).
+
+NuGet login and push, the wait for NuGet indexing, the MCP Registry publish and the Docker image stay
+in `release-please.yml`.
 
 ## Version bumps (pre-1.0)
 
