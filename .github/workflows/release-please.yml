@@ -74,7 +74,7 @@ jobs:
       # JSON paths), builds, packs to ./nupkg, checks the version of the .mcp/server.json inside the
       # package, and builds AdrMcp.mcpb with `npx @anthropic-ai/mcpb pack`. See PUBLISH.md.
       - name: Stamp, pack, verify and bundle
-        run: dotnet run build.cs -- verify-pack mcpb --version ${{ needs.release-please.outputs.version }}
+        run: dotnet run build.cs -- verify-pack mcpb --version "${{ needs.release-please.outputs.version }}"
 
       - name: Upload release assets
         env:
