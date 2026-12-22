@@ -6,7 +6,7 @@ Guidance for Claude Code (and other agents) working in this repository.
 
 AdrMcp is an **MCP server for Architectural Decision Records (ADRs)**. It lets
 an agent navigate, author, validate, link, and analyze decision records stored
-as Markdown files on disk. It targets **.NET 10**, communicates over the
+as Markdown files on disk. It targets **.NET 11**, communicates over the
 **stdio** transport using the **ModelContextProtocol** SDK, and exposes 18
 tools. All mutating tools are **preview-by-default**.
 

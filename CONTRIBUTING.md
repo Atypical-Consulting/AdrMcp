@@ -19,7 +19,7 @@ By participating in this project, you agree to abide by our
 
 ### Prerequisites
 
-1. Install the .NET 10.0 SDK, plus the .NET 11 SDK to run `build.cs` (the build CI runs)
+1. Install the .NET 11 SDK
 2. Install an IDE (Visual Studio, VS Code with the C# Dev Kit, or JetBrains Rider)
 3. Fork and clone the repository
 

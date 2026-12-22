@@ -23,13 +23,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # build.cs runs on the .NET 11 SDK (Isotope targets net11.0); the projects stay on net10.0,
-      # so the 10 runtime is still needed to run the tests.
+      # build.cs (Isotope) and the projects all target net11.0.
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
+          dotnet-version: '11.0.x'
 
       # The repo has no packages.lock.json, so setup-dotnet's `cache: true` (which requires
       # lock files) cannot be used - cache the global NuGet package folder directly instead.

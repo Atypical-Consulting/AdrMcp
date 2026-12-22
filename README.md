@@ -54,7 +54,7 @@ ADRs into live tools your AI agent can use: search, author, validate, link, and 
 [![CI](https://github.com/Atypical-Consulting/AdrMcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Atypical-Consulting/AdrMcp/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/v/AdrMcp.svg)](https://www.nuget.org/packages/AdrMcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![.NET 11](https://img.shields.io/badge/.NET-11-512BD4)
 ![MCP server](https://img.shields.io/badge/MCP-server-f4b942)
 
 🌐 **[atypical-consulting.github.io/AdrMcp](https://atypical-consulting.github.io/AdrMcp/)**
@@ -89,7 +89,7 @@ and search decisions, draft new ones from a [MADR](https://adr.github.io/madr/) 
 structure and links, **supersede** a decision while preserving its history, and flag stale or
 conflicting ones — all **preview-by-default**, so nothing is written without you seeing the diff.
 
-The records stay plain Markdown in git; AdrMcp adds the tools. Built as a .NET 10 stdio MCP server,
+The records stay plain Markdown in git; AdrMcp adds the tools. Built as a .NET 11 stdio MCP server,
 architecturally modeled on [RoselineMCP](https://github.com/Atypical-Consulting/RoselineMCP) —
 layered `Tools → Services`, `[McpServerTool]` attributes, shipped as a `dotnet tool` + Docker image.
 
@@ -276,7 +276,7 @@ AdrMcp/
 
 ## Tech Stack
 
-- **.NET 10**
+- **.NET 11**
 - ModelContextProtocol
 - xunit
 - xunit.runner.visualstudio

@@ -50,8 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # build.cs runs on the .NET 11 SDK (Isotope targets net11.0), which also builds the net10.0
-      # projects, as in ci.yml.
+      # build.cs (Isotope) and the projects all target net11.0, as in ci.yml.
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '11.0.x'

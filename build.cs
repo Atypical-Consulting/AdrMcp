@@ -1,7 +1,7 @@
 #:package Isotope@0.3.0
 #:package Isotope.DotNet@0.3.0
 // AdrMcp's build: CI runs `dotnet run build.cs -- test` (windows, macos) or `-- coverage` (ubuntu), the
-// release job `-- verify-pack mcpb --version X.Y.Z`. Needs the .NET 11 SDK; the projects stay on net10.0.
+// release job `-- verify-pack mcpb --version X.Y.Z`. Needs the .NET 11 SDK.
 using System.Globalization;
 using System.IO.Compression;
 using System.Text.Encodings.Web;

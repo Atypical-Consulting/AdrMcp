@@ -4,7 +4,7 @@
   "display_name": "AdrMcp",
   "version": "0.1.0",
   "description": "Architectural Decision Records over MCP — search, author, validate, link, and trace decisions on disk.",
-  "long_description": "AdrMcp turns a folder of Markdown Architectural Decision Records (MADR 4.0) into live tools any MCP client can use: list and search decisions, draft new ones from a template, validate structure and links, supersede a decision while preserving its history, detect conflicts and stale decisions, and export a browsable index. Every mutating tool is preview-by-default — it returns a diff before anything touches disk.\n\nRequires the **.NET 10 SDK** on your machine: this bundle launches the server on demand with `dnx` (the SDK's NuGet tool runner). Nothing is pre-installed — `dnx` fetches and caches the `AdrMcp` NuGet package on first use.",
+  "long_description": "AdrMcp turns a folder of Markdown Architectural Decision Records (MADR 4.0) into live tools any MCP client can use: list and search decisions, draft new ones from a template, validate structure and links, supersede a decision while preserving its history, detect conflicts and stale decisions, and export a browsable index. Every mutating tool is preview-by-default — it returns a diff before anything touches disk.\n\nRequires the **.NET 11 SDK** on your machine: this bundle launches the server on demand with `dnx` (the SDK's NuGet tool runner). Nothing is pre-installed — `dnx` fetches and caches the `AdrMcp` NuGet package on first use.",
   "author": {
     "name": "Atypical Consulting SRL",
     "url": "https://github.com/Atypical-Consulting/AdrMcp"
