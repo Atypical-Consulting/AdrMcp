@@ -77,7 +77,7 @@ and approve pull requests**.
 # .NET global tool
 dotnet tool install -g AdrMcp
 
-# on-demand via dnx (no install; requires the .NET 10 SDK)
+# on-demand via dnx (no install; requires the .NET 11 SDK)
 dnx AdrMcp --yes
 
 # Docker
