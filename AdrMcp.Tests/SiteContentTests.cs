@@ -19,7 +19,10 @@ public class SiteContentTests
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AdrMcp.slnx"))) dir = dir.Parent;
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AdrMcp.slnx")))
+        {
+            dir = dir.Parent;
+        }
         return dir?.FullName ?? throw new InvalidOperationException("AdrMcp.slnx not found above the test binaries.");
     }
 
@@ -46,9 +49,13 @@ public class SiteContentTests
 
     private static IReadOnlyList<string> ResourceUris() => Names<McpServerResourceAttribute>(a => a.UriTemplate);
 
-    private static void AllPresent(string what, IEnumerable<string> expected, string haystack)
+    private static void AllPresent(string what, IEnumerable<string> expected, string haystack, bool wholeName = false)
     {
-        var missing = expected.Where(e => !haystack.Contains(e, StringComparison.Ordinal)).ToList();
+        // wholeName: `get_adr` must not be satisfied by `get_adr_index` alone.
+        bool Found(string e) => wholeName
+            ? Regex.IsMatch(haystack, $"(?<![\\w-]){Regex.Escape(e)}(?![\\w-])")
+            : haystack.Contains(e, StringComparison.Ordinal);
+        var missing = expected.Where(e => !Found(e)).ToList();
         Assert.True(missing.Count == 0, $"{what} missing from the page: {string.Join(", ", missing)}");
     }
 
@@ -94,8 +101,18 @@ public class SiteContentTests
     }
 
     [Fact]
-    public void Strip_tool_count_matches_the_assembly() =>
+    public void Strip_counts_match_the_assembly()
+    {
         Assert.Contains($"<b>{ToolNames().Count}</b> tools", Page());
+        Assert.Contains($"<b>{PromptNames().Count}</b> prompts", Page());
+    }
+
+    [Fact]
+    public void Social_card_is_referenced()
+    {
+        Assert.Contains("<meta property=\"og:image\" content=\"https://atypical-consulting.github.io/AdrMcp/og.png\">", Page());
+        Assert.Contains("<meta name=\"twitter:image\" content=\"https://atypical-consulting.github.io/AdrMcp/og.png\">", Page());
+    }
 
     [Fact]
     public void Every_mcp_tool_prompt_and_resource_is_named_on_the_page()
@@ -103,9 +120,9 @@ public class SiteContentTests
         Assert.NotEmpty(ToolNames());
         Assert.NotEmpty(PromptNames());
         Assert.NotEmpty(ResourceUris());
-        AllPresent("MCP tools", ToolNames(), PageText());
-        AllPresent("MCP prompts", PromptNames(), PageText());
-        AllPresent("MCP resource URI templates", ResourceUris(), PageText());
+        AllPresent("MCP tools", ToolNames(), PageText(), wholeName: true);
+        AllPresent("MCP prompts", PromptNames(), PageText(), wholeName: true);
+        AllPresent("MCP resource URI templates", ResourceUris(), PageText(), wholeName: true);
     }
 
     [Fact]
