@@ -240,7 +240,8 @@ public sealed class AdrRepositoryService : IAdrRepository
         {
             var key = m.Groups["key"].Value;
             if (result.ContainsKey(key)) continue;
-            result[key] = LegacyHtmlComment.Replace(m.Groups["value"].Value, "").Trim();
+            var value = LegacyHtmlComment.Replace(m.Groups["value"].Value, "").Trim();
+            if (value.Length > 0) result[key] = value; // blank bullets fall through to the other sources
         }
         return result;
     }

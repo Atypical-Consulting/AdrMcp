@@ -144,4 +144,16 @@ public class Log4brainsParsingTests
 
         Assert.DoesNotContain(result.Issues, i => i.Message == "ADR has no date.");
     }
+
+    [Fact]
+    public void Blank_status_bullet_falls_back_to_the_status_section()
+    {
+        using var env = new TestEnv();
+        Write(env, "20240115-use-log4brains.md",
+            Log4brainsAdr.Replace("- Status: accepted", "- Status:").Replace("## Consequences", "## Status\n\nAccepted\n\n## Consequences"));
+
+        var adr = Assert.Single(env.Repo.LoadAll());
+
+        Assert.Equal(AdrStatus.Accepted, adr.Status);
+    }
 }
