@@ -71,6 +71,7 @@ ADRs into live tools your AI agent can use: search, author, validate, link, and 
 - **Relationship graph & staleness detection** — `find_related_adrs` / `get_adr_graph` expose links and supersession chains; `find_stale_adrs` flags ADRs whose `code_refs` no longer resolve in the codebase.
 - **Conflict & coverage analysis** — `detect_conflicts` surfaces contradictory accepted decisions; `coverage_report` highlights ADR coverage gaps by architectural area.
 - **Preview-by-default writes** — every mutating tool defaults to `previewOnly: true` and returns a unified diff before anything touches disk.
+- **Stdio or HTTP** — stdio by default; opt in to MCP Streamable HTTP with `--transport http` (loopback by default, optional bearer token).
 - **Ships as a dotnet tool, NuGet package, and Docker image**, plus three bundled Claude Code skills (`adr-author`, `adr-review`, `adr-supersede`) for the judgment layer on top of the raw tools.
 
 ## The problem
@@ -137,10 +138,10 @@ upgraded to frontmatter on the first write (preview first, same path, body prese
 | --- | --- | --- |
 | `list_adrs` | read | List/filter ADRs (status, tag, date range, `scope`) |
 | `get_adr` | read | Get one ADR; optionally only selected `##` sections |
-| `search_adrs` | read | Lexical (default) or `semantic` term-vector search |
-| `get_adr_index` | read | The decision log / timeline |
-| `find_related_adrs` | read | Incoming/outgoing links + supersession chain |
-| `get_adr_graph` | read | Full relationship graph (nodes + typed edges) |
+| `search_adrs` | read | Lexical (default) or `semantic` term-vector search; optional `scope` |
+| `get_adr_index` | read | The decision log / timeline; optional `scope` |
+| `find_related_adrs` | read | Incoming/outgoing links + supersession chain (within the ADR's scope; accepts `scope/id`) |
+| `get_adr_graph` | read | Full relationship graph (nodes + typed edges); optional `scope` |
 | `create_adr` | write | Create an ADR from a template (`madr`, `nygard` or `y-statement`); `scope` on multi-root servers |
 | `update_adr` | write | Replace/append a single `##` section |
 | `set_status` | write | Transition status (enforces the lifecycle) |
@@ -151,7 +152,7 @@ upgraded to frontmatter on the first write (preview first, same path, body prese
 | `find_stale_adrs` | read | ADRs whose `code_refs` no longer resolve |
 | `coverage_report` | read | ADR coverage per architectural area (tag); surfaces gaps |
 | `suggest_adr_from_change` | read | Draft an ADR proposal from a unified diff |
-| `render_index` | write | Regenerate the browsable `README.md` decision index |
+| `render_index` | write | Regenerate the browsable `README.md` decision index (one per root on multi-root servers; optional `scope`) |
 | `diff_adr` | read | Diff two ADRs, or a file vs its canonical rendering |
 
 **Writes are preview-by-default.** Every mutating tool takes `previewOnly` (default `true`) and
@@ -176,6 +177,9 @@ Resolved in order: CLI arg → env var → default.
 | --- | --- | --- | --- |
 | ADR root | `--adr-root <path>` (repeatable; `name=path`) | `ADR_ROOT` (list separated by `:` on Unix, `;` on Windows) | `<repo>/docs/adr` |
 | Repo root (for `code_refs`) | `--repo-root <path>` | `ADR_REPO_ROOT` | current directory |
+| Transport | `--transport stdio\|http` | `ADR_TRANSPORT` | `stdio` |
+| HTTP listen URL | `--http-url <url>` | `ADR_HTTP_URL` | `http://127.0.0.1:3001` |
+| HTTP bearer token | `--http-token <secret>` | `ADR_HTTP_TOKEN` | none (no auth) |
 
 ### Multiple ADR roots (monorepos)
 
@@ -188,7 +192,7 @@ Repeat `--adr-root` (or list several paths in `ADR_ROOT`) to serve one root per 
 A scope name is explicit (`name=path`) or derived: `services/billing/docs/adr` becomes `billing`,
 any other path uses its last segment. Duplicate names are rejected. Each root is numbered
 independently, ADRs are addressed as `scope/id` (e.g. `billing/0007`; a bare id matching several
-scopes is an error), `list_adrs` takes a `scope` filter, and `create_adr` requires `scope`.
+scopes is an error), `list_adrs`, `search_adrs`, `get_adr_index` and `get_adr_graph` take a `scope` filter, `find_related_adrs` stays within the ADR's scope, `render_index` writes one `README.md` per root, and `create_adr` requires `scope`.
 Links between scopes are not supported yet. With a single root nothing changes.
 
 ### Code-linking is provider-based
@@ -262,11 +266,43 @@ The default (latest) `version` only works from the first published AdrMcp releas
 }
 ```
 
+### HTTP transport
+
+```bash
+adr-mcp --transport http --http-token "$ADR_HTTP_TOKEN"   # serves http://127.0.0.1:3001/mcp
+```
+
+Client config (e.g. Claude Code `--transport http`, VS Code):
+
+```json
+{
+  "mcpServers": {
+    "adr": {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+**Security.** The server binds loopback by default; binding elsewhere without a token logs a
+warning. Set `--http-token` before listening beyond localhost: write tools stay preview-by-default,
+but anyone holding the token can pass `previewOnly=false`. There is no TLS; terminate it in a
+reverse proxy.
+
 ### Docker
 
 ```bash
 docker build -t adr-mcp .
 docker run --rm -i -v "$PWD:/workspace" adr-mcp --adr-root /workspace/docs/adr
+```
+
+HTTP mode (publish on loopback only):
+
+```bash
+docker run --rm -p 127.0.0.1:3001:3001 -v "$PWD:/workspace" \
+  -e ADR_TRANSPORT=http -e ADR_HTTP_URL=http://0.0.0.0:3001 -e ADR_HTTP_TOKEN=change-me adr-mcp
 ```
 
 ## Usage
@@ -341,7 +377,9 @@ AdrMcp/
 ├── Services/     repository, templates, validation, graph, search, embeddings, code-links
 ├── Tools/        Navigation / Authoring / Intelligence / Utility MCP tools
 ├── Models/       Adr, AdrStatus, AdrLink, CodeRef, response DTOs
-└── Program.cs    DI wiring + stdio MCP host
+├── ServerSetup.cs  shared DI (AddAdrMcp)
+├── HttpHost.cs   Streamable HTTP host (--transport http)
+└── Program.cs    entry point: stdio MCP host / lint / HTTP
 ```
 
 ---

@@ -63,7 +63,7 @@ public sealed class IntelligenceTools
         {
             if (adr.Status == AdrStatus.Rejected || adr.CodeRefs.Count == 0) continue;
             var broken = adr.CodeRefs.Where(r => !_codeLinks.Resolves(r, _options.RepoRoot)).ToList();
-            if (broken.Count > 0) stale.Add(new StaleAdr(adr.Id, adr.Title, broken));
+            if (broken.Count > 0) stale.Add(new StaleAdr(adr.Id, adr.Title, broken, adr.Scope));
         }
         return stale;
     }

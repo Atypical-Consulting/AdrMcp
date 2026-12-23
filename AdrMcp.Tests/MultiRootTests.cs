@@ -58,6 +58,7 @@ public class MultiRootTests
         public NavigationTools Navigation { get; }
         public AuthoringTools Authoring { get; }
         public IntelligenceTools Intelligence { get; }
+        public UtilityTools Utility { get; }
 
         public TwoRoots()
         {
@@ -75,6 +76,7 @@ public class MultiRootTests
             var search = new SearchService(embeddings);
             Navigation = new NavigationTools(Repo, new AdrGraphService(), search);
             Authoring = new AuthoringTools(Repo, templates);
+            Utility = new UtilityTools(Repo);
             Intelligence = new IntelligenceTools(Repo, new AdrValidationService(), search,
                 new FileSystemCodeLinkProvider(), templates, options);
         }
@@ -181,5 +183,135 @@ public class MultiRootTests
         var json = JsonSerializer.Serialize(env.Navigation.ListAdrs());
         Assert.DoesNotContain("scope", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("scope", JsonSerializer.Serialize(env.Navigation.GetAdr("1")), StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Both roots hold 0001 mentioning postgres (accepted, same tag, missing code_ref); auth also 0002 relating to 1.
+    private static TwoRoots Postgres()
+    {
+        var t = new TwoRoots();
+        const string extra = "tags: [db]\ncode_refs:\n  - path: missing/Nope.cs\n";
+        static void W(string root, string file, string title, string extra) =>
+            File.WriteAllText(Path.Combine(root, file),
+                $"---\nid: {int.Parse(file[..4])}\ntitle: {title}\nstatus: accepted\ndate: 2026-01-01\n{extra}---\n\n# {title}\n\n## Context\n\nWe use postgres for storage.\n\n## Decision\n\nd\n\n## Consequences\n\nq\n");
+        W(t.Billing, "0001-use-db.md", "Use db", extra);
+        W(t.Auth, "0001-use-db.md", "Use db", extra);
+        W(t.Auth, "0002-second.md", "Second", "");
+        t.Authoring.LinkAdrs("auth/0002", "auth/0001", previewOnly: false);
+        return t;
+    }
+
+    [Fact]
+    public void Search_carries_and_filters_scope()
+    {
+        using var t = Postgres();
+        Assert.Equal(["auth", "billing"], t.Navigation.SearchAdrs("postgres").Where(h => h.Id == 1).Select(h => h.Scope).Order());
+        Assert.Equal("auth", t.Navigation.SearchAdrs("postgres", semantic: true, scope: "auth").First().Scope);
+        Assert.All(t.Navigation.SearchAdrs("postgres", scope: "auth"), h => Assert.Equal("auth", h.Scope));
+    }
+
+    [Fact]
+    public void Index_filters_scope()
+    {
+        using var t = Postgres();
+        Assert.Equal("billing", Assert.Single(t.Navigation.GetAdrIndex("billing")).Scope);
+        Assert.All(t.Navigation.GetAdrIndex(), e => Assert.NotNull(e.Scope));
+    }
+
+    [Fact]
+    public void Related_runs_within_scope()
+    {
+        using var t = Postgres();
+        var r = t.Navigation.FindRelatedAdrs("auth/0001");
+        Assert.Equal("auth", r.Scope);
+        var e = Assert.Single(r.Incoming);
+        Assert.Equal((2, 1, "auth", "auth"), (e.From, e.To, e.FromScope, e.ToScope));
+    }
+
+    [Fact]
+    public void Graph_nodes_and_edges_carry_scope()
+    {
+        using var t = Postgres();
+        var g = t.Navigation.GetAdrGraph();
+        Assert.Equal(3, g.Nodes.Count);
+        Assert.All(g.Nodes, n => Assert.NotNull(n.Scope));
+        Assert.Contains(g.Edges, e => e.From == 2 && e.To == 1 && e.FromScope == "auth" && e.ToScope == "auth");
+        Assert.All(t.Navigation.GetAdrGraph("billing").Nodes, n => Assert.Equal("billing", n.Scope));
+    }
+
+    [Fact]
+    public void Single_root_read_json_has_no_scope_keys()
+    {
+        using var env = new TestEnv();
+        env.Create("One");
+        env.Create("Two");
+        env.Authoring.LinkAdrs("1", "2", previewOnly: false);
+        foreach (var o in new object[]
+        {
+            env.Navigation.SearchAdrs("One"), env.Navigation.GetAdrIndex(),
+            env.Navigation.FindRelatedAdrs("1"), env.Navigation.GetAdrGraph(),
+            env.Intelligence.DetectConflicts(), env.Intelligence.FindStaleAdrs()
+        })
+        {
+            var json = JsonSerializer.Serialize(o);
+            Assert.DoesNotContain("scope", json, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void Intelligence_and_lint_survive_same_id_in_two_scopes()
+    {
+        using var t = Postgres();
+        // identical accepted ADRs in different scopes are not conflicts of each other
+        Assert.DoesNotContain(t.Intelligence.DetectConflicts(), c => c.AdrId == 1 && c.OtherId == 1);
+        Assert.Equal(["auth", "billing"], t.Intelligence.FindStaleAdrs().Select(s => s.Scope!).Order());
+        Assert.Equal(2, t.Intelligence.CoverageReport().Single(c => c.Area == "db").AdrCount);
+        Assert.NotNull(t.Intelligence.SuggestAdrFromChange("+++ b/x.cs\n"));
+        t.Intelligence.ValidateAdr();
+
+        var o = new AdrOptions(t.Billing, Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(t.Billing)!)!)!)
+        { Roots = [new("billing", t.Billing), new("auth", t.Auth)] };
+        var linter = new AdrLinter(t.Repo, new AdrValidationService(), new AdrGraphService(), new FileSystemCodeLinkProvider(), o);
+        // auth 2 -> 1 has its inverse; billing's lone 0001 must not be confused with auth's
+        Assert.DoesNotContain(linter.Lint(), f => f.Check == "one-sided-link");
+    }
+
+    [Fact]
+    public void Lint_flags_one_sided_link_only_in_its_own_scope()
+    {
+        using var t = Seeded();
+        t.Write(t.Auth, "0002-two.md", "Two");
+        t.Write(t.Billing, "0002-two.md", "Two");
+        t.Authoring.LinkAdrs("auth/0002", "auth/0001", bidirectional: false, previewOnly: false);
+        // billing's 0001/0002 (unlinked) must not mask or duplicate auth's one-sided 2 -> 1
+        var o = new AdrOptions(t.Billing, Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(t.Billing)!)!)!) { Roots = [new("billing", t.Billing), new("auth", t.Auth)] };
+        var linter = new AdrLinter(t.Repo, new AdrValidationService(), new AdrGraphService(), new FileSystemCodeLinkProvider(), o);
+        var f = Assert.Single(linter.Lint(), x => x.Check == "one-sided-link");
+        Assert.Contains("auth", f.File);
+    }
+
+    [Fact]
+    public void Render_index_writes_one_readme_per_root()
+    {
+        using var t = Postgres();
+        var preview = t.Utility.RenderIndex();
+        Assert.Equal([Path.Combine(t.Billing, "README.md"), Path.Combine(t.Auth, "README.md")], preview.Changes.Select(c => c.Path));
+        Assert.Contains("Use db", preview.Changes[0].Diff);
+        Assert.DoesNotContain("Second", preview.Changes[0].Diff);
+        Assert.Contains("Second", preview.Changes[1].Diff);
+        Assert.Contains("(3 ADRs)", preview.Message);
+        Assert.False(File.Exists(Path.Combine(t.Billing, "README.md")));
+        t.Utility.RenderIndex(previewOnly: false);
+        Assert.True(File.Exists(Path.Combine(t.Billing, "README.md")));
+        Assert.True(File.Exists(Path.Combine(t.Auth, "README.md")));
+    }
+
+    [Fact]
+    public void Render_index_single_scope()
+    {
+        using var t = Postgres();
+        t.Utility.RenderIndex(previewOnly: false, scope: "auth");
+        Assert.True(File.Exists(Path.Combine(t.Auth, "README.md")));
+        Assert.False(File.Exists(Path.Combine(t.Billing, "README.md")));
+        Assert.Throws<McpException>(() => t.Utility.RenderIndex(scope: "nope"));
     }
 }
