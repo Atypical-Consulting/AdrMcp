@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/Atypical-Consulting/AdrMcp/compare/v0.2.1...v0.3.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* the AdrMcp dotnet tool, dnx and the .mcpb bundle now need .NET 11 instead of .NET 10. The Docker image carries its own runtime.
+
+### Build System
+
+* target .NET 11 ([#40](https://github.com/Atypical-Consulting/AdrMcp/issues/40)) ([340dac6](https://github.com/Atypical-Consulting/AdrMcp/commit/340dac67bae3c95893227dc0aaad40de03445ad8))
+
 ## [0.2.1](https://github.com/Atypical-Consulting/AdrMcp/compare/v0.2.0...v0.2.1) (2026-07-09)
 
 
