@@ -11,7 +11,7 @@ public sealed class AdrLinter(
     public IReadOnlyList<LintFinding> Lint()
     {
         var all = repo.LoadAll();
-        var byId = all.GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.First()); // duplicate ids are reported by `validate`
+        var byId = all.GroupBy(a => (a.Scope, a.Id)).ToDictionary(g => g.Key, g => g.First()); // duplicate ids are reported by `validate`
         var findings = new List<LintFinding>();
 
         string FileOf(Adr a) => Path.GetRelativePath(options.RepoRoot, repo.PathFor(a)).Replace('\\', '/');
@@ -28,12 +28,12 @@ public sealed class AdrLinter(
         }
 
         var edges = graph.Build(all).Edges;
-        var present = edges.Select(e => (e.From, e.To, e.Type)).ToHashSet();
+        var present = edges.Select(e => (e.FromScope, e.From, e.ToScope, e.To, e.Type)).ToHashSet();
         foreach (var e in edges)
         {
-            if (!byId.TryGetValue(e.From, out var from) || !byId.ContainsKey(e.To)) continue;
+            if (!byId.TryGetValue((e.FromScope, e.From), out var from) || !byId.ContainsKey((e.ToScope, e.To))) continue;
             var inverse = EnumMap.ToWire(EnumMap.Inverse(EnumMap.ParseLinkType(e.Type)));
-            if (!present.Contains((e.To, e.From, inverse)))
+            if (!present.Contains((e.ToScope, e.To, e.FromScope, e.From, inverse)))
                 findings.Add(new(from.Id, FileOf(from), ValidationSeverity.Warning, "one-sided-link",
                     $"{e.Type} -> ADR {e.To} has no inverse {inverse} link on ADR {e.To}"));
         }

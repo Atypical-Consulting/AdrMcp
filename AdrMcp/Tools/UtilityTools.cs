@@ -17,11 +17,31 @@ public sealed class UtilityTools
     public UtilityTools(IAdrRepository repo) => _repo = repo;
 
     [McpServerTool(Name = "render_index", Destructive = true, Idempotent = true)]
-    [Description("Regenerate the browsable decision index (README.md in the ADR folder). Preview-by-default.")]
+    [Description("Regenerate the browsable decision index (README.md in the ADR folder; one per root on multi-root servers). Preview-by-default.")]
     public MutationResult RenderIndex(
-        [Description("Preview only (default true). Set false to write README.md.")] bool previewOnly = true)
+        [Description("Preview only (default true). Set false to write README.md.")] bool previewOnly = true,
+        [Description("Only render this scope's index (multi-root servers).")] string? scope = null)
     {
-        var all = _repo.LoadAll();
+        var commit = !previewOnly;
+        if (_repo.Scopes.Count == 0 && scope is null)
+        {
+            var all = _repo.LoadAll();
+            return Authoring.Result(commit, $"render decision index ({all.Count} ADRs)", RenderOne(all, _repo.AdrRoot, commit));
+        }
+
+        var changes = new List<FileChange>();
+        var total = 0;
+        foreach (var s in scope is null ? _repo.Scopes : [scope])
+        {
+            var adrs = _repo.LoadAll(s); // validates the scope name
+            total += adrs.Count;
+            changes.Add(RenderOne(adrs, _repo.RootFor(s), commit));
+        }
+        return Authoring.Result(commit, $"render decision index ({total} ADRs)", changes.ToArray());
+    }
+
+    private static FileChange RenderOne(IReadOnlyList<Adr> all, string root, bool commit)
+    {
         var sb = new StringBuilder();
         sb.AppendLine("# Architectural Decision Records");
         sb.AppendLine();
@@ -34,19 +54,17 @@ public sealed class UtilityTools
         }
         var proposed = sb.ToString().Replace("\r\n", "\n").TrimEnd() + "\n";
 
-        var path = Path.Combine(_repo.AdrRoot, "README.md");
+        var path = Path.Combine(root, "README.md");
         var current = File.Exists(path) ? File.ReadAllText(path) : "";
         var diff = DiffUtil.Unified(current, proposed, "README.md");
 
-        var commit = !previewOnly;
         if (commit)
         {
-            Directory.CreateDirectory(_repo.AdrRoot);
+            Directory.CreateDirectory(root);
             File.WriteAllText(path, proposed, new UTF8Encoding(false));
         }
 
-        var action = commit ? $"wrote {path}" : $"would write {path}";
-        return Authoring.Result(commit, $"render decision index ({all.Count} ADRs)", new FileChange(path, action, diff));
+        return new FileChange(path, commit ? $"wrote {path}" : $"would write {path}", diff);
     }
 
     [McpServerTool(Name = "diff_adr", ReadOnly = true, Idempotent = true)]

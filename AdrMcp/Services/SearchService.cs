@@ -23,7 +23,7 @@ public sealed class SearchService : ISearchService
             foreach (var adr in all)
             {
                 var score = _embeddings.Similarity(qv, _embeddings.Embed(DocText(adr)));
-                if (score > 0) scored.Add(new SearchHit(adr.Id, adr.Title, Math.Round(score, 4), Snippet(adr, query)));
+                if (score > 0) scored.Add(new SearchHit(adr.Id, adr.Title, Math.Round(score, 4), Snippet(adr, query), adr.Scope));
             }
         }
         else
@@ -36,11 +36,11 @@ public sealed class SearchService : ISearchService
                 if (present == 0) continue;
                 var occurrences = docTokens.Count(terms.Contains);
                 var score = present + occurrences / 1000.0; // primary: distinct terms; tiebreak: frequency
-                scored.Add(new SearchHit(adr.Id, adr.Title, Math.Round(score, 4), Snippet(adr, query)));
+                scored.Add(new SearchHit(adr.Id, adr.Title, Math.Round(score, 4), Snippet(adr, query), adr.Scope));
             }
         }
 
-        return scored.OrderByDescending(h => h.Score).ThenBy(h => h.Id).Take(topK).ToList();
+        return scored.OrderByDescending(h => h.Score).ThenBy(h => h.Id).ThenBy(h => h.Scope, StringComparer.Ordinal).Take(topK).ToList();
     }
 
     public IReadOnlyList<ConflictReport> DetectConflicts(IReadOnlyList<Adr> all, double threshold = 0.72)
@@ -51,19 +51,20 @@ public sealed class SearchService : ISearchService
         foreach (var adr in all)
             foreach (var link in adr.Links.Where(l => l.Type == AdrLinkType.ConflictsWith))
                 if (adr.Id < link.TargetId)
-                    reports.Add(new ConflictReport(adr.Id, link.TargetId, "Explicit conflicts-with link.", 1.0));
+                    reports.Add(new ConflictReport(adr.Id, link.TargetId, "Explicit conflicts-with link.", 1.0, adr.Scope));
 
         // 2) High textual similarity between active (accepted) decisions.
         var active = all.Where(a => a.Status == AdrStatus.Accepted).ToList();
-        var vectors = active.ToDictionary(a => a.Id, a => _embeddings.Embed(DocText(a)));
+        var vectors = active.Select(a => _embeddings.Embed(DocText(a))).ToList();
         for (int i = 0; i < active.Count; i++)
             for (int j = i + 1; j < active.Count; j++)
             {
-                var sim = _embeddings.Similarity(vectors[active[i].Id], vectors[active[j].Id]);
+                if (active[i].Scope != active[j].Scope) continue; // ids and links are per scope
+                var sim = _embeddings.Similarity(vectors[i], vectors[j]);
                 if (sim >= threshold && !AlreadyLinked(active[i], active[j].Id))
                     reports.Add(new ConflictReport(active[i].Id, active[j].Id,
                         "High content similarity between two accepted ADRs (possible overlap/contradiction).",
-                        Math.Round(sim, 4)));
+                        Math.Round(sim, 4), active[i].Scope));
             }
 
         return reports.OrderByDescending(r => r.Similarity).ToList();

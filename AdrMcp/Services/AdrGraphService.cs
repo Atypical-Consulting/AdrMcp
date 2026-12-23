@@ -9,11 +9,11 @@ public sealed class AdrGraphService : IAdrGraphService
     public AdrGraph Build(IReadOnlyList<Adr> all)
     {
         var nodes = all
-            .Select(a => new AdrGraphNode(a.Id, a.Title, EnumMap.ToWire(a.Status)))
+            .Select(a => new AdrGraphNode(a.Id, a.Title, EnumMap.ToWire(a.Status), a.Scope))
             .ToList();
 
         var edges = all
-            .SelectMany(a => a.Links.Select(l => new AdrGraphEdge(a.Id, l.TargetId, EnumMap.ToWire(l.Type))))
+            .SelectMany(a => a.Links.Select(l => new AdrGraphEdge(a.Id, l.TargetId, EnumMap.ToWire(l.Type), a.Scope, a.Scope)))
             .ToList();
 
         return new AdrGraph(nodes, edges);
@@ -25,16 +25,16 @@ public sealed class AdrGraphService : IAdrGraphService
         var title = self?.Title ?? $"ADR {id}";
 
         var outgoing = (self?.Links ?? new())
-            .Select(l => new AdrGraphEdge(id, l.TargetId, EnumMap.ToWire(l.Type)))
+            .Select(l => new AdrGraphEdge(id, l.TargetId, EnumMap.ToWire(l.Type), self!.Scope, self.Scope))
             .ToList();
 
         var incoming = all
             .SelectMany(a => a.Links
                 .Where(l => l.TargetId == id)
-                .Select(l => new AdrGraphEdge(a.Id, id, EnumMap.ToWire(l.Type))))
+                .Select(l => new AdrGraphEdge(a.Id, id, EnumMap.ToWire(l.Type), a.Scope, a.Scope)))
             .ToList();
 
-        return new RelatedAdrs(id, title, outgoing, incoming, SupersessionChain(id, all));
+        return new RelatedAdrs(id, title, outgoing, incoming, SupersessionChain(id, all), self?.Scope);
     }
 
     /// <summary>Follows 'superseded-by' links forward, so the caller can find the current decision.</summary>

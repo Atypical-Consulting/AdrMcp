@@ -136,10 +136,10 @@ upgraded to frontmatter on the first write (preview first, same path, body prese
 | --- | --- | --- |
 | `list_adrs` | read | List/filter ADRs (status, tag, date range, `scope`) |
 | `get_adr` | read | Get one ADR; optionally only selected `##` sections |
-| `search_adrs` | read | Lexical (default) or `semantic` term-vector search |
-| `get_adr_index` | read | The decision log / timeline |
-| `find_related_adrs` | read | Incoming/outgoing links + supersession chain |
-| `get_adr_graph` | read | Full relationship graph (nodes + typed edges) |
+| `search_adrs` | read | Lexical (default) or `semantic` term-vector search; optional `scope` |
+| `get_adr_index` | read | The decision log / timeline; optional `scope` |
+| `find_related_adrs` | read | Incoming/outgoing links + supersession chain (within the ADR's scope; accepts `scope/id`) |
+| `get_adr_graph` | read | Full relationship graph (nodes + typed edges); optional `scope` |
 | `create_adr` | write | Create an ADR from a template (`madr`, `nygard` or `y-statement`); `scope` on multi-root servers |
 | `update_adr` | write | Replace/append a single `##` section |
 | `set_status` | write | Transition status (enforces the lifecycle) |
@@ -150,7 +150,7 @@ upgraded to frontmatter on the first write (preview first, same path, body prese
 | `find_stale_adrs` | read | ADRs whose `code_refs` no longer resolve |
 | `coverage_report` | read | ADR coverage per architectural area (tag); surfaces gaps |
 | `suggest_adr_from_change` | read | Draft an ADR proposal from a unified diff |
-| `render_index` | write | Regenerate the browsable `README.md` decision index |
+| `render_index` | write | Regenerate the browsable `README.md` decision index (one per root on multi-root servers; optional `scope`) |
 | `diff_adr` | read | Diff two ADRs, or a file vs its canonical rendering |
 
 **Writes are preview-by-default.** Every mutating tool takes `previewOnly` (default `true`) and
@@ -176,7 +176,7 @@ Repeat `--adr-root` (or list several paths in `ADR_ROOT`) to serve one root per 
 A scope name is explicit (`name=path`) or derived: `services/billing/docs/adr` becomes `billing`,
 any other path uses its last segment. Duplicate names are rejected. Each root is numbered
 independently, ADRs are addressed as `scope/id` (e.g. `billing/0007`; a bare id matching several
-scopes is an error), `list_adrs` takes a `scope` filter, and `create_adr` requires `scope`.
+scopes is an error), `list_adrs`, `search_adrs`, `get_adr_index` and `get_adr_graph` take a `scope` filter, `find_related_adrs` stays within the ADR's scope, `render_index` writes one `README.md` per root, and `create_adr` requires `scope`.
 Links between scopes are not supported yet. With a single root nothing changes.
 
 ### Code-linking is provider-based
