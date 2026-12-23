@@ -57,6 +57,11 @@ call against such a file upgrades it to the frontmatter format on save, since
 writes are preview-by-default and the added frontmatter is a visible diff
 before it's applied.
 
+log4brains-style files (metadata in `- Status:` / `- Date:` / `- Deciders:` /
+`- Tags:` bullets under the title, `YYYYMMDD-slug.md` names) are read the same
+way, the filename date backing a missing `Date` bullet, and are upgraded to
+frontmatter on the first write.
+
 ## Conventions
 
 - **Preview-by-default writes.** Any tool that creates or changes files

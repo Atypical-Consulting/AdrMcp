@@ -124,6 +124,12 @@ code_refs:
 
 Everything is git-native, human-readable, and diff-able — no database.
 
+### Importing existing corpora
+
+Existing adr-tools/Nygard files and log4brains files (metadata in `- Status:` / `- Date:` /
+`- Deciders:` / `- Tags:` bullets under the title) are readable without conversion. They are
+upgraded to frontmatter on the first write (preview first, same path, body preserved).
+
 ## Tools
 
 | Tool | Kind | Description |
