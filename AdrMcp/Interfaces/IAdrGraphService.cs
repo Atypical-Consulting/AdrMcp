@@ -9,5 +9,5 @@ public interface IAdrGraphService
     AdrGraph Build(IReadOnlyList<Adr> all);
 
     /// <summary>Incoming/outgoing relations and supersession chain for one ADR.</summary>
-    RelatedAdrs Related(int id, IReadOnlyList<Adr> all);
+    RelatedAdrs Related(int id, IReadOnlyList<Adr> all, string? scope = null);
 }

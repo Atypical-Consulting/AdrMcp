@@ -94,7 +94,7 @@ public sealed class NavigationTools
     public RelatedAdrs FindRelatedAdrs([Description("ADR id, slug, or scope/id on multi-root servers (e.g. billing/0007).")] string idOrSlug)
     {
         var adr = _repo.Find(idOrSlug) ?? throw new McpException($"ADR '{idOrSlug}' not found.");
-        return _graph.Related(adr.Id, _repo.LoadAll(adr.Scope));
+        return _graph.Related(adr.Id, _repo.LoadAll(), adr.Scope);
     }
 
     [McpServerTool(Name = "get_adr_graph", ReadOnly = true, Idempotent = true)]

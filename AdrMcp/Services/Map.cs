@@ -15,7 +15,7 @@ internal static class Map
             a.Date == default ? null : a.Date.ToString("yyyy-MM-dd"),
             a.Deciders,
             a.Tags,
-            a.Links.Select(l => $"{EnumMap.ToWire(l.Type)} -> {l.TargetId}").ToList(),
+            a.Links.Select(l => l.TargetScope is null ? $"{EnumMap.ToWire(l.Type)} -> {l.TargetId}" : $"{EnumMap.ToWire(l.Type)} -> {l.TargetScope}/{l.TargetId:D4}").ToList(),
             a.CodeRefs,
             content,
             a.Scope);

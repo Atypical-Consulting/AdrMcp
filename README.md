@@ -67,6 +67,7 @@ ADRs into live tools your AI agent can use: search, author, validate, link, and 
 - **Read & search ADRs** — `list_adrs`, `get_adr`, `search_adrs` (lexical or semantic), and `get_adr_index` for the full decision timeline.
 - **Author from a template** — `create_adr` drafts MADR-, Nygard- or Y-statement-format ADRs; `update_adr` replaces or appends a single section.
 - **Lifecycle-aware transitions** — `set_status` enforces the ADR lifecycle; `supersede_adr` creates the replacement and marks/links the old one superseded in a single call.
+- **MCP resources** — ADRs, the index and the graph are also readable as `adr://` resources.
 - **Relationship graph & staleness detection** — `find_related_adrs` / `get_adr_graph` expose links and supersession chains; `find_stale_adrs` flags ADRs whose `code_refs` no longer resolve in the codebase.
 - **Conflict & coverage analysis** — `detect_conflicts` surfaces contradictory accepted decisions; `coverage_report` highlights ADR coverage gaps by architectural area.
 - **Preview-by-default writes** — every mutating tool defaults to `previewOnly: true` and returns a unified diff before anything touches disk.
@@ -110,6 +111,7 @@ date: 2026-07-08
 tags: [data]
 links:
   - { type: superseded-by, target: 5 }
+  - { type: relates-to, target: 3, scope: auth }   # cross-scope link (multi-root servers only)
 code_refs:
   - { path: src/Data/Repository.cs, symbol: PostgresRepository }
 ---
@@ -140,13 +142,13 @@ upgraded to frontmatter on the first write (preview first, same path, body prese
 | `get_adr` | read | Get one ADR; optionally only selected `##` sections |
 | `search_adrs` | read | Lexical (default) or `semantic` term-vector search; optional `scope` |
 | `get_adr_index` | read | The decision log / timeline; optional `scope` |
-| `find_related_adrs` | read | Incoming/outgoing links + supersession chain (within the ADR's scope; accepts `scope/id`) |
+| `find_related_adrs` | read | Incoming/outgoing links (including from other scopes) + supersession chain; accepts `scope/id` |
 | `get_adr_graph` | read | Full relationship graph (nodes + typed edges); optional `scope` |
 | `create_adr` | write | Create an ADR from a template (`madr`, `nygard` or `y-statement`); `scope` on multi-root servers |
 | `update_adr` | write | Replace/append a single `##` section |
 | `set_status` | write | Transition status (enforces the lifecycle) |
 | `supersede_adr` | write | Create replacement + mark old superseded + link, in one call |
-| `link_adrs` | write | Typed link between two ADRs (adds inverse) |
+| `link_adrs` | write | Typed link between two ADRs (adds inverse); across scopes as `billing/0001` -> `auth/0003` |
 | `validate_adr` | read | MADR compliance: sections, status, dangling links, duplicate ids |
 | `detect_conflicts` | read | Explicit `conflicts-with` + highly similar accepted ADRs |
 | `find_stale_adrs` | read | ADRs whose `code_refs` no longer resolve |
@@ -157,6 +159,17 @@ upgraded to frontmatter on the first write (preview first, same path, body prese
 
 **Writes are preview-by-default.** Every mutating tool takes `previewOnly` (default `true`) and
 returns a unified diff of the intended change; pass `previewOnly=false` to write to disk.
+
+### Resources
+
+Read-only MCP resources, for clients that attach context (resource pickers) without calling a tool.
+
+| URI | MIME | Content |
+| --- | --- | --- |
+| `adr://records/{id}` | `text/markdown` | One ADR's Markdown, by id or slug |
+| `adr://records/{scope}/{id}` | `text/markdown` | Same, on multi-root servers (e.g. `adr://records/billing/0007`) |
+| `adr://index` | `text/markdown` | The decision index table `render_index` writes |
+| `adr://graph` | `application/json` | The relationship graph (as `get_adr_graph`) |
 
 ## Configuration
 
@@ -181,8 +194,8 @@ Repeat `--adr-root` (or list several paths in `ADR_ROOT`) to serve one root per 
 A scope name is explicit (`name=path`) or derived: `services/billing/docs/adr` becomes `billing`,
 any other path uses its last segment. Duplicate names are rejected. Each root is numbered
 independently, ADRs are addressed as `scope/id` (e.g. `billing/0007`; a bare id matching several
-scopes is an error), `list_adrs`, `search_adrs`, `get_adr_index` and `get_adr_graph` take a `scope` filter, `find_related_adrs` stays within the ADR's scope, `render_index` writes one `README.md` per root, and `create_adr` requires `scope`.
-Links between scopes are not supported yet. With a single root nothing changes.
+scopes is an error), `list_adrs`, `search_adrs`, `get_adr_index` and `get_adr_graph` take a `scope` filter, `find_related_adrs` follows links across scopes, `render_index` writes one `README.md` per root, and `create_adr` requires `scope`.
+`link_adrs billing/0001 auth/0003` links ADRs across scopes, writing both directions (`scope:` is stored only on cross-scope links and omitted for same-scope ones). `find_stale_adrs`, `detect_conflicts` and `coverage_report` take a `scope` filter too, and `coverage_report` lists scope-qualified `adrRefs`. With a single root nothing changes.
 
 ### Code-linking is provider-based
 

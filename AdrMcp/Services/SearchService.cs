@@ -50,8 +50,14 @@ public sealed class SearchService : ISearchService
         // 1) Explicit conflicts-with links.
         foreach (var adr in all)
             foreach (var link in adr.Links.Where(l => l.Type == AdrLinkType.ConflictsWith))
-                if (adr.Id < link.TargetId)
-                    reports.Add(new ConflictReport(adr.Id, link.TargetId, "Explicit conflicts-with link.", 1.0, adr.Scope));
+            {
+                // Report each pair once (links are usually mirrored): order by (scope, id).
+                var otherScope = link.TargetScope ?? adr.Scope;
+                var cmp = string.CompareOrdinal(adr.Scope, otherScope);
+                if (cmp < 0 || (cmp == 0 && adr.Id < link.TargetId))
+                    reports.Add(new ConflictReport(adr.Id, link.TargetId, "Explicit conflicts-with link.", 1.0, adr.Scope,
+                        otherScope == adr.Scope ? null : otherScope));
+            }
 
         // 2) High textual similarity between active (accepted) decisions.
         var active = all.Where(a => a.Status == AdrStatus.Accepted).ToList();
@@ -71,7 +77,7 @@ public sealed class SearchService : ISearchService
     }
 
     private static bool AlreadyLinked(Adr adr, int otherId) =>
-        adr.Links.Any(l => l.TargetId == otherId);
+        adr.Links.Any(l => l.TargetId == otherId && (l.TargetScope ?? adr.Scope) == adr.Scope);
 
     private static string DocText(Adr adr) => $"{adr.Title}\n{string.Join(" ", adr.Tags)}\n{adr.Body}";
 

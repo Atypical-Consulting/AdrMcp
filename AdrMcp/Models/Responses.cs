@@ -34,7 +34,8 @@ public sealed record StaleAdr(int Id, string Title, IReadOnlyList<CodeRef> Broke
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Scope = null);
 
 /// <summary>Coverage of an architectural area (mapped to an ADR tag).</summary>
-public sealed record CoverageArea(string Area, int AdrCount, IReadOnlyList<int> AdrIds);
+public sealed record CoverageArea(string Area, int AdrCount, IReadOnlyList<int> AdrIds,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? AdrRefs = null);
 
 /// <summary>A drafted ADR proposal derived from a change/diff.</summary>
 public sealed record AdrSuggestion(string SuggestedTitle, IReadOnlyList<CodeRef> CodeRefs, string DraftBody);
