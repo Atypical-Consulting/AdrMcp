@@ -42,7 +42,7 @@ public class Log4brainsParsingTests
 
         var adr = Assert.Single(env.Repo.LoadAll());
 
-        Assert.Equal(20240115, adr.Id);
+        Assert.Equal(1, adr.Id);
         Assert.Equal(AdrStatus.Accepted, adr.Status);
         Assert.Equal(new DateOnly(2024, 1, 15), adr.Date);
         Assert.Equal(new[] { "doc", "process" }, adr.Tags);
@@ -116,12 +116,12 @@ public class Log4brainsParsingTests
         using var env = new TestEnv();
         var path = Write(env, "20240115-use-log4brains.md", Log4brainsAdr);
 
-        var preview = env.Authoring.SetStatus("20240115", "deprecated");
+        var preview = env.Authoring.SetStatus("20240115-use-log4brains", "deprecated");
         Assert.False(preview.Committed);
         Assert.Contains("+status: deprecated", preview.Changes[0].Diff);
         Assert.Equal(Log4brainsAdr, File.ReadAllText(path));
 
-        env.Authoring.SetStatus("20240115", "deprecated", previewOnly: false);
+        env.Authoring.SetStatus("20240115-use-log4brains", "deprecated", previewOnly: false);
 
         Assert.Equal(path, Assert.Single(Directory.GetFiles(env.Root, "*.md")));
         var raw = File.ReadAllText(path).Replace("\r\n", "\n");
@@ -138,7 +138,7 @@ public class Log4brainsParsingTests
     {
         using var env = new TestEnv();
         Write(env, "20240115-use-log4brains.md", Log4brainsAdr);
-        var adr = env.Repo.Find("20240115")!;
+        var adr = env.Repo.Find("20240115-use-log4brains")!;
 
         var result = env.Validator.Validate(adr, env.Repo.LoadAll());
 
@@ -155,5 +155,60 @@ public class Log4brainsParsingTests
         var adr = Assert.Single(env.Repo.LoadAll());
 
         Assert.Equal(AdrStatus.Accepted, adr.Status);
+    }
+
+    [Fact]
+    public void Same_day_files_get_distinct_ids_and_NextId_stays_small()
+    {
+        using var env = new TestEnv();
+        Write(env, "20240115-b.md", "# B\n\n- Status: accepted\n");
+        Write(env, "20240115-a.md", "# A\n\n- Status: accepted\n");
+        Write(env, "0001-plain.md", "# Plain\n\n## Status\n\nAccepted\n");
+        Write(env, "0002-plain2.md", "# Plain2\n\n## Status\n\nAccepted\n");
+
+        var all = env.Repo.LoadAll();
+
+        Assert.Equal(4, all.Select(a => a.Id).Distinct().Count());
+        Assert.Equal(3, env.Repo.Find("20240115-a")!.Id);
+        Assert.Equal(4, env.Repo.Find("20240115-b.md")!.Id);
+        Assert.Equal(5, env.Repo.NextId());
+    }
+
+    [Fact]
+    public void Date_prefixed_file_resolves_by_slug_stem_file_name_and_id()
+    {
+        using var env = new TestEnv();
+        Write(env, "20240115-use-log4brains.md", Log4brainsAdr);
+
+        Assert.Equal(1, env.Repo.Find("use-log4brains")!.Id);
+        Assert.Equal(1, env.Repo.Find("20240115-use-log4brains")!.Id);
+        Assert.Equal(1, env.Repo.Find("20240115-use-log4brains.md")!.Id);
+        Assert.Equal(1, env.Repo.Find("1")!.Id);
+    }
+
+    [Fact]
+    public void Eight_digit_non_date_prefix_stays_a_plain_id()
+    {
+        using var env = new TestEnv();
+        Write(env, "99999999-x.md", Log4brainsAdr);
+
+        Assert.Equal(99999999, Assert.Single(env.Repo.LoadAll()).Id);
+    }
+
+    [Fact]
+    public void Upgrade_on_write_replaces_the_date_prefixed_file_without_duplicating_it()
+    {
+        using var env = new TestEnv();
+        Write(env, "0001-plain.md", "# Plain\n\n## Status\n\nAccepted\n");
+        var path = Write(env, "20240115-use-log4brains.md", Log4brainsAdr);
+
+        env.Authoring.SetStatus("20240115-use-log4brains", "deprecated", previewOnly: false);
+
+        Assert.True(File.Exists(path));
+        Assert.Equal(2, Directory.GetFiles(env.Root, "*.md").Length);
+        var adr = env.Repo.Find("20240115-use-log4brains")!;
+        Assert.Equal(2, adr.Id);
+        Assert.Equal(AdrStatus.Deprecated, adr.Status);
+        Assert.Equal(3, env.Repo.NextId());
     }
 }

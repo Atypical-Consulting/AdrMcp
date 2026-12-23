@@ -132,6 +132,11 @@ Existing adr-tools/Nygard files and log4brains files (metadata in `- Status:` / 
 `- Deciders:` / `- Tags:` bullets under the title) are readable without conversion. They are
 upgraded to frontmatter on the first write (preview first, same path, body preserved).
 
+Date-prefixed log4brains files (`20240115-slug.md`) get synthetic ids numbered after the highest
+plain id, in file-name order, so same-day files never collide and `NextId()` stays small. Address
+them by file name, stem (`20240115-slug`) or slug; the ids can shift when an earlier-dated file is
+added, so link them by file name until upgraded. New ADRs keep the `NNNN-slug.md` format.
+
 ## Tools
 
 | Tool | Kind | Description |
