@@ -99,6 +99,7 @@ jobs:
         uses: ./
         with:
           adr-root: .github/adr-lint-fixture
+          format: text # keep the deliberate error out of PR annotations
           version: 0.0.0-ci
           source: ${{ runner.temp }}/nupkg
 

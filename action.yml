@@ -2,12 +2,12 @@ name: AdrMcp lint
 description: Validate Architectural Decision Records (structure, links, code_refs) with adr-mcp lint.
 branding: { icon: check-square, color: blue }
 inputs:
-  adr-root:       { description: ADR folder, relative to the workspace, default: docs/adr }
-  repo-root:      { description: Base for resolving code_refs, default: '.' }
+  adr-root:       { description: 'ADR folder, relative to the workspace', default: docs/adr }
+  repo-root:      { description: 'Base for resolving code_refs', default: '.' }
   format:         { description: 'text | json | github', default: github }
-  version:        { description: AdrMcp tool version (empty = latest), default: '' }
-  source:         { description: Extra NuGet source (folder or URL) to install from, default: '' }
-  dotnet-version: { description: .NET SDK for actions/setup-dotnet, default: '11.0.x' }
+  version:        { description: 'AdrMcp tool version (empty = latest)', default: '' }
+  source:         { description: 'Extra NuGet source (folder or URL) to install from', default: '' }
+  dotnet-version: { description: '.NET SDK for actions/setup-dotnet', default: '11.0.x' }
 runs:
   using: composite
   steps:
