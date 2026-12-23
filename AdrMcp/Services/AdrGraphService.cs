@@ -13,28 +13,28 @@ public sealed class AdrGraphService : IAdrGraphService
             .ToList();
 
         var edges = all
-            .SelectMany(a => a.Links.Select(l => new AdrGraphEdge(a.Id, l.TargetId, EnumMap.ToWire(l.Type), a.Scope, a.Scope)))
+            .SelectMany(a => a.Links.Select(l => new AdrGraphEdge(a.Id, l.TargetId, EnumMap.ToWire(l.Type), a.Scope, l.TargetScope ?? a.Scope)))
             .ToList();
 
         return new AdrGraph(nodes, edges);
     }
 
-    public RelatedAdrs Related(int id, IReadOnlyList<Adr> all)
+    public RelatedAdrs Related(int id, IReadOnlyList<Adr> all, string? scope = null)
     {
-        var self = all.FirstOrDefault(a => a.Id == id);
+        var self = all.FirstOrDefault(a => a.Id == id && a.Scope == scope);
         var title = self?.Title ?? $"ADR {id}";
 
         var outgoing = (self?.Links ?? new())
-            .Select(l => new AdrGraphEdge(id, l.TargetId, EnumMap.ToWire(l.Type), self!.Scope, self.Scope))
+            .Select(l => new AdrGraphEdge(id, l.TargetId, EnumMap.ToWire(l.Type), self!.Scope, l.TargetScope ?? self.Scope))
             .ToList();
 
         var incoming = all
             .SelectMany(a => a.Links
-                .Where(l => l.TargetId == id)
-                .Select(l => new AdrGraphEdge(a.Id, id, EnumMap.ToWire(l.Type), a.Scope, a.Scope)))
+                .Where(l => l.TargetId == id && (l.TargetScope ?? a.Scope) == scope)
+                .Select(l => new AdrGraphEdge(a.Id, id, EnumMap.ToWire(l.Type), a.Scope, scope)))
             .ToList();
 
-        return new RelatedAdrs(id, title, outgoing, incoming, SupersessionChain(id, all), self?.Scope);
+        return new RelatedAdrs(id, title, outgoing, incoming, SupersessionChain(id, all.Where(a => a.Scope == scope).ToList()), self?.Scope);
     }
 
     /// <summary>Follows 'superseded-by' links forward, so the caller can find the current decision.</summary>
@@ -47,7 +47,8 @@ public sealed class AdrGraphService : IAdrGraphService
 
         while (byId.TryGetValue(current, out var adr))
         {
-            var next = adr.Links.FirstOrDefault(l => l.Type == AdrLinkType.SupersededBy)?.TargetId;
+            // Supersession stays within one scope: a cross-scope superseded-by ends the chain.
+            var next = adr.Links.FirstOrDefault(l => l.Type == AdrLinkType.SupersededBy && l.TargetScope is null)?.TargetId;
             if (next is null || !seen.Add(next.Value)) break;
             chain.Add(next.Value);
             current = next.Value;
