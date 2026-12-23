@@ -88,8 +88,9 @@ public sealed class AdrRepositoryService : IAdrRepository
 
     private IEnumerable<Adr> LoadRoot(string root)
     {
-        if (!Directory.Exists(root)) yield break;
+        if (!Directory.Exists(root)) return [];
 
+        var adrs = new List<Adr>();
         foreach (var path in Directory.EnumerateFiles(root, "*.md"))
         {
             var name = Path.GetFileName(path);
@@ -98,9 +99,37 @@ public sealed class AdrRepositoryService : IAdrRepository
                 continue;
 
             var adr = TryParse(path);
-            if (adr is not null) yield return adr;
+            if (adr is not null) adrs.Add(adr);
         }
+
+        // Date-prefixed files (log4brains) carry no usable number: number them after the highest
+        // non-date-prefixed id, in file-name order (== date order). Positional, so ids stay stable once
+        // a write pins one in frontmatter: pinned files keep theirs, the rest skip pinned ids.
+        var dated = adrs.Where(a => a.FileNameOverride is not null).OrderBy(a => a.FileNameOverride, StringComparer.Ordinal).ToList();
+        var pinned = dated.Where(a => a.Id != 0).Select(a => a.Id).ToHashSet();
+        var next = adrs.Where(a => a.FileNameOverride is null).Select(a => a.Id).DefaultIfEmpty(0).Max() + 1;
+        foreach (var adr in dated.Where(a => a.Id == 0))
+        {
+            while (pinned.Contains(next)) next++;
+            adr.Id = next++;
+        }
+
+        // Legacy "Superseded by [20240120-slug]" notes record the raw date as the target: point it at
+        // the date-prefixed file's assigned id when exactly one file carries that date.
+        var byDate = adrs.Where(a => a.FileNameOverride is not null)
+            .GroupBy(a => a.FileNameOverride![..8]).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single().Id);
+        foreach (var adr in adrs)
+            for (var i = 0; i < adr.Links.Count; i++)
+                if (adr.Links[i].TargetId >= 10_000_000
+                    && byDate.TryGetValue(adr.Links[i].TargetId.ToString(CultureInfo.InvariantCulture), out var target))
+                    adr.Links[i] = adr.Links[i] with { TargetId = target };
+        return adrs;
     }
+
+    /// <summary>True for <c>YYYYMMDD-...</c> names whose leading 8 digits are a real calendar date.</summary>
+    private static bool IsDatePrefixed(string fileNameWithoutExtension) =>
+        fileNameWithoutExtension.Length > 8 && fileNameWithoutExtension[8] == '-'
+        && DateOnly.TryParseExact(fileNameWithoutExtension[..8], "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
 
     public Adr? Find(string idOrSlug)
     {
@@ -136,8 +165,22 @@ public sealed class AdrRepositoryService : IAdrRepository
             if (byId is not null) return byId;
         }
 
+        var byDate = key.Length == 8 && int.TryParse(key, out _)
+            ? all.Where(a => a.FileNameOverride is not null && a.FileNameOverride.StartsWith(key + "-", StringComparison.Ordinal)).ToList()
+            : [];
+        if (byDate.Count == 1) return byDate[0]; // old addressing by the bare date, when unambiguous
+
         return all.FirstOrDefault(a => a.Slug.Equals(key, StringComparison.OrdinalIgnoreCase))
-               ?? all.FirstOrDefault(a => a.FileName.Equals(key, StringComparison.OrdinalIgnoreCase));
+               ?? all.FirstOrDefault(a => a.FileName.Equals(key, StringComparison.OrdinalIgnoreCase))
+               ?? all.FirstOrDefault(a => Path.GetFileNameWithoutExtension(a.FileName).Equals(key, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // ponytail: one process-wide lock across all scopes; per-scope locks if write contention ever matters.
+    private readonly object _writeGate = new();
+
+    public T Exclusive<T>(Func<T> body)
+    {
+        lock (_writeGate) return body();
     }
 
     public int NextId(string? scope = null)
@@ -201,17 +244,21 @@ public sealed class AdrRepositoryService : IAdrRepository
         var fileName = Path.GetFileNameWithoutExtension(path);
 
         int id = dto.Id;
+        // An id pinned by the pre-synthetic behaviour (== the date prefix) is a date, not an id.
+        if (IsDatePrefixed(fileName) && fileName[..8] == id.ToString(CultureInfo.InvariantCulture)) id = 0;
         string slug = fileName;
         var fnMatch = Regex.Match(fileName, @"^(?<id>\d+)-(?<slug>.+)$");
+        var datePrefixed = IsDatePrefixed(fileName);
         if (fnMatch.Success)
         {
-            if (id == 0) int.TryParse(fnMatch.Groups["id"].Value, out id);
+            if (id == 0 && !datePrefixed) int.TryParse(fnMatch.Groups["id"].Value, out id);
             slug = fnMatch.Groups["slug"].Value;
         }
 
         return new Adr
         {
             Id = id,
+            FileNameOverride = datePrefixed ? Path.GetFileName(path) : null,
             Slug = slug,
             Title = string.IsNullOrWhiteSpace(dto.Title) ? MarkdownSections.ExtractTitle(body) : dto.Title!,
             Status = EnumMap.ParseStatus(dto.Status),
@@ -238,6 +285,9 @@ public sealed class AdrRepositoryService : IAdrRepository
         var fnMatch = LegacyFileName.Match(fileName);
         if (!fnMatch.Success) return null;
         if (!int.TryParse(fnMatch.Groups["id"].Value, out var id)) return null;
+
+        var datePrefixed = IsDatePrefixed(fileName);
+        if (datePrefixed) id = 0; // assigned in LoadRoot
 
         var body = text.Replace("\r\n", "\n").TrimEnd() + "\n";
         var slug = fnMatch.Groups["slug"].Value;
@@ -273,6 +323,7 @@ public sealed class AdrRepositoryService : IAdrRepository
         return new Adr
         {
             Id = id,
+            FileNameOverride = datePrefixed ? Path.GetFileName(path) : null,
             Slug = slug,
             Title = string.IsNullOrWhiteSpace(title) ? slug : title,
             Status = status,

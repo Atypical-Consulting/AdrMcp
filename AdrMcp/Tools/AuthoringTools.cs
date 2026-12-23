@@ -34,24 +34,27 @@ public sealed class AuthoringTools
         [Description("Preview only (default true). Set false to write to disk.")] bool previewOnly = true,
         [Description("Scope (ADR root name) to create the ADR in; required on multi-root servers.")] string? scope = null)
     {
-        scope = _repo.Scopes.FirstOrDefault(s => string.Equals(s, scope, StringComparison.OrdinalIgnoreCase)) ?? scope;
-        var kind = ParseTemplate(template);
-        var draft = new AdrDraft(title, context, decision, consequences, options);
-        var adr = new Adr
+        return _repo.Exclusive(() =>
         {
-            Id = _repo.NextId(scope),
-            Scope = scope,
-            Slug = Slug.From(title),
-            Title = title,
-            Status = AdrStatus.Proposed,
-            Date = DateOnly.FromDateTime(DateTime.Today),
-            Tags = tags?.ToList() ?? new(),
-            Deciders = deciders?.ToList() ?? new(),
-            Body = _templates.Render(kind, draft)
-        };
+            scope = _repo.Scopes.FirstOrDefault(s => string.Equals(s, scope, StringComparison.OrdinalIgnoreCase)) ?? scope;
+            var kind = ParseTemplate(template);
+            var draft = new AdrDraft(title, context, decision, consequences, options);
+            var adr = new Adr
+            {
+                Id = _repo.NextId(scope),
+                Scope = scope,
+                Slug = Slug.From(title),
+                Title = title,
+                Status = AdrStatus.Proposed,
+                Date = DateOnly.FromDateTime(DateTime.Today),
+                Tags = tags?.ToList() ?? new(),
+                Deciders = deciders?.ToList() ?? new(),
+                Body = _templates.Render(kind, draft)
+            };
 
-        var change = Authoring.Stage(_repo, adr, !previewOnly);
-        return Authoring.Result(!previewOnly, $"create ADR {adr.Id:D4} '{title}'", change);
+            var change = Authoring.Stage(_repo, adr, !previewOnly);
+            return Authoring.Result(!previewOnly, $"create ADR {adr.Id:D4} '{title}'", change);
+        });
     }
 
     [McpServerTool(Name = "update_adr", Destructive = true, Idempotent = true)]
@@ -62,11 +65,14 @@ public sealed class AuthoringTools
         [Description("The new section content (markdown).")] string content,
         [Description("Preview only (default true). Set false to write to disk.")] bool previewOnly = true)
     {
-        var adr = _repo.Find(idOrSlug) ?? throw new McpException($"ADR '{idOrSlug}' not found.");
-        adr.Body = MarkdownSections.SetSection(adr.Body, section, content);
+        return _repo.Exclusive(() =>
+        {
+            var adr = _repo.Find(idOrSlug) ?? throw new McpException($"ADR '{idOrSlug}' not found.");
+            adr.Body = MarkdownSections.SetSection(adr.Body, section, content);
 
-        var change = Authoring.Stage(_repo, adr, !previewOnly);
-        return Authoring.Result(!previewOnly, $"update section '{section}' of ADR {adr.Id:D4}", change);
+            var change = Authoring.Stage(_repo, adr, !previewOnly);
+            return Authoring.Result(!previewOnly, $"update section '{section}' of ADR {adr.Id:D4}", change);
+        });
     }
 
     [McpServerTool(Name = "set_status", Destructive = true, Idempotent = true)]
@@ -76,21 +82,24 @@ public sealed class AuthoringTools
         [Description("Target status: accepted, rejected, deprecated, superseded.")] string status,
         [Description("Preview only (default true). Set false to write to disk.")] bool previewOnly = true)
     {
-        var adr = _repo.Find(idOrSlug) ?? throw new McpException($"ADR '{idOrSlug}' not found.");
-        var target = EnumMap.ParseStatus(status);
-
-        if (!AdrLifecycle.CanTransition(adr.Status, target))
+        return _repo.Exclusive(() =>
         {
-            var next = AdrLifecycle.NextStates(adr.Status).Select(EnumMap.ToWire).ToList();
-            var allowed = next.Count > 0 ? string.Join(", ", next) : "(none)";
-            throw new McpException(
-                $"Illegal transition {EnumMap.ToWire(adr.Status)} -> {EnumMap.ToWire(target)}. " +
-                $"Allowed from {EnumMap.ToWire(adr.Status)}: {allowed}.");
-        }
+            var adr = _repo.Find(idOrSlug) ?? throw new McpException($"ADR '{idOrSlug}' not found.");
+            var target = EnumMap.ParseStatus(status);
 
-        adr.Status = target;
-        var change = Authoring.Stage(_repo, adr, !previewOnly);
-        return Authoring.Result(!previewOnly, $"set ADR {adr.Id:D4} status to {EnumMap.ToWire(target)}", change);
+            if (!AdrLifecycle.CanTransition(adr.Status, target))
+            {
+                var next = AdrLifecycle.NextStates(adr.Status).Select(EnumMap.ToWire).ToList();
+                var allowed = next.Count > 0 ? string.Join(", ", next) : "(none)";
+                throw new McpException(
+                    $"Illegal transition {EnumMap.ToWire(adr.Status)} -> {EnumMap.ToWire(target)}. " +
+                    $"Allowed from {EnumMap.ToWire(adr.Status)}: {allowed}.");
+            }
+
+            adr.Status = target;
+            var change = Authoring.Stage(_repo, adr, !previewOnly);
+            return Authoring.Result(!previewOnly, $"set ADR {adr.Id:D4} status to {EnumMap.ToWire(target)}", change);
+        });
     }
 
     [McpServerTool(Name = "supersede_adr", Destructive = true)]
@@ -105,30 +114,33 @@ public sealed class AuthoringTools
         [Description("Tags for the new ADR.")] string[]? tags = null,
         [Description("Preview only (default true). Set false to write to disk.")] bool previewOnly = true)
     {
-        var old = _repo.Find(oldIdOrSlug) ?? throw new McpException($"ADR '{oldIdOrSlug}' not found.");
-        var kind = ParseTemplate(template);
-
-        var neu = new Adr
+        return _repo.Exclusive(() =>
         {
-            Id = _repo.NextId(old.Scope),
-            Scope = old.Scope,
-            Slug = Slug.From(newTitle),
-            Title = newTitle,
-            Status = AdrStatus.Accepted,
-            Date = DateOnly.FromDateTime(DateTime.Today),
-            Tags = tags?.ToList() ?? new(old.Tags),
-            Body = _templates.Render(kind, new AdrDraft(newTitle, context, decision, consequences))
-        };
-        neu.Links.Add(new AdrLink(AdrLinkType.Supersedes, old.Id));
+            var old = _repo.Find(oldIdOrSlug) ?? throw new McpException($"ADR '{oldIdOrSlug}' not found.");
+            var kind = ParseTemplate(template);
 
-        old.Status = AdrStatus.Superseded;
-        if (!old.Links.Any(l => l.Type == AdrLinkType.SupersededBy && l.TargetId == neu.Id))
-            old.Links.Add(new AdrLink(AdrLinkType.SupersededBy, neu.Id));
+            var neu = new Adr
+            {
+                Id = _repo.NextId(old.Scope),
+                Scope = old.Scope,
+                Slug = Slug.From(newTitle),
+                Title = newTitle,
+                Status = AdrStatus.Accepted,
+                Date = DateOnly.FromDateTime(DateTime.Today),
+                Tags = tags?.ToList() ?? new(old.Tags),
+                Body = _templates.Render(kind, new AdrDraft(newTitle, context, decision, consequences))
+            };
+            neu.Links.Add(new AdrLink(AdrLinkType.Supersedes, old.Id));
 
-        var commit = !previewOnly;
-        var newChange = Authoring.Stage(_repo, neu, commit);   // write new first so its id exists
-        var oldChange = Authoring.Stage(_repo, old, commit);
-        return Authoring.Result(commit, $"ADR {neu.Id:D4} supersedes ADR {old.Id:D4}", newChange, oldChange);
+            old.Status = AdrStatus.Superseded;
+            if (!old.Links.Any(l => l.Type == AdrLinkType.SupersededBy && l.TargetId == neu.Id))
+                old.Links.Add(new AdrLink(AdrLinkType.SupersededBy, neu.Id));
+
+            var commit = !previewOnly;
+            var newChange = Authoring.Stage(_repo, neu, commit);   // write new first so its id exists
+            var oldChange = Authoring.Stage(_repo, old, commit);
+            return Authoring.Result(commit, $"ADR {neu.Id:D4} supersedes ADR {old.Id:D4}", newChange, oldChange);
+        });
     }
 
     [McpServerTool(Name = "link_adrs", Destructive = true, Idempotent = true)]
@@ -140,24 +152,27 @@ public sealed class AuthoringTools
         [Description("Also add the inverse link on the target ADR (default true).")] bool bidirectional = true,
         [Description("Preview only (default true). Set false to write to disk.")] bool previewOnly = true)
     {
-        var from = _repo.Find(fromIdOrSlug) ?? throw new McpException($"ADR '{fromIdOrSlug}' not found.");
-        var to = _repo.Find(toIdOrSlug) ?? throw new McpException($"ADR '{toIdOrSlug}' not found.");
-        if (from.Id == to.Id && from.Scope == to.Scope) throw new McpException("Cannot link an ADR to itself.");
-
-        var linkType = EnumMap.ParseLinkType(type);
-        AddLinkIfMissing(from, linkType, to.Id, to.Scope == from.Scope ? null : to.Scope);
-
-        var commit = !previewOnly;
-        var changes = new List<FileChange> { Authoring.Stage(_repo, from, commit) };
-
-        if (bidirectional)
+        return _repo.Exclusive(() =>
         {
-            AddLinkIfMissing(to, EnumMap.Inverse(linkType), from.Id, from.Scope == to.Scope ? null : from.Scope);
-            changes.Add(Authoring.Stage(_repo, to, commit));
-        }
+            var from = _repo.Find(fromIdOrSlug) ?? throw new McpException($"ADR '{fromIdOrSlug}' not found.");
+            var to = _repo.Find(toIdOrSlug) ?? throw new McpException($"ADR '{toIdOrSlug}' not found.");
+            if (from.Id == to.Id && from.Scope == to.Scope) throw new McpException("Cannot link an ADR to itself.");
 
-        return Authoring.Result(commit,
-            $"link ADR {Qualified(from, to)} {EnumMap.ToWire(linkType)} ADR {Qualified(to, from)}", changes.ToArray());
+            var linkType = EnumMap.ParseLinkType(type);
+            AddLinkIfMissing(from, linkType, to.Id, to.Scope == from.Scope ? null : to.Scope);
+
+            var commit = !previewOnly;
+            var changes = new List<FileChange> { Authoring.Stage(_repo, from, commit) };
+
+            if (bidirectional)
+            {
+                AddLinkIfMissing(to, EnumMap.Inverse(linkType), from.Id, from.Scope == to.Scope ? null : from.Scope);
+                changes.Add(Authoring.Stage(_repo, to, commit));
+            }
+
+            return Authoring.Result(commit,
+                $"link ADR {Qualified(from, to)} {EnumMap.ToWire(linkType)} ADR {Qualified(to, from)}", changes.ToArray());
+        });
     }
 
     private static void AddLinkIfMissing(Adr adr, AdrLinkType type, int targetId, string? targetScope)

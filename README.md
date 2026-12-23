@@ -134,6 +134,11 @@ Existing adr-tools/Nygard files and log4brains files (metadata in `- Status:` / 
 `- Deciders:` / `- Tags:` bullets under the title) are readable without conversion. They are
 upgraded to frontmatter on the first write (preview first, same path, body preserved).
 
+Date-prefixed log4brains files (`20240115-slug.md`) get synthetic ids numbered after the highest
+plain id, in file-name order, so same-day files never collide and `NextId()` stays small. Address
+them by file name, stem (`20240115-slug`) or slug; the ids can shift when an earlier-dated file is
+added, so link them by file name until upgraded. New ADRs keep the `NNNN-slug.md` format.
+
 ## Tools
 
 | Tool | Kind | Description |
@@ -304,6 +309,13 @@ Client config (e.g. Claude Code `--transport http`, VS Code):
 warning. Set `--http-token` before listening beyond localhost: write tools stay preview-by-default,
 but anyone holding the token can pass `previewOnly=false`. There is no TLS; terminate it in a
 reverse proxy.
+
+An empty or whitespace `--http-token` / `ADR_HTTP_TOKEN` counts as unset: that source is skipped and
+the next one is used (so `--http-token ""` with `ADR_HTTP_TOKEN=secret` authenticates with `secret`);
+with no token left there is no auth, and a non-loopback bind logs the warning above. Only the
+`--http-url` option sets the listen address: other CLI args such as `--urls` or `--environment` do
+not configure the HTTP host. Mutating tool calls are serialized within the process, so concurrent
+sessions cannot be handed the same ADR id; there is no cross-process locking.
 
 ### Docker
 
