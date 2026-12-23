@@ -1,6 +1,7 @@
 using AdrMcp.Interfaces;
 using AdrMcp.Services;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Protocol;
 
 namespace AdrMcp;
 
@@ -24,6 +25,11 @@ public static class ServerSetup
         services.AddSingleton<AdrLinter>();
 
         // Tools/resources are discovered via [McpServerToolType]/[McpServerResourceType] in this assembly.
-        return services.AddMcpServer().WithToolsFromAssembly().WithResourcesFromAssembly();
+        return services.AddMcpServer().WithToolsFromAssembly().WithResourcesFromAssembly()
+            // Templates are not listed by resources/list; enumerate every ADR so resource pickers can attach one.
+            .WithListResourcesHandler((ctx, _) => ValueTask.FromResult(new ListResourcesResult
+            {
+                Resources = [.. AdrResourceCatalog.List(ctx.Services!.GetRequiredService<IAdrRepository>())]
+            }));
     }
 }

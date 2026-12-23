@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using AdrMcp.Interfaces;
+using AdrMcp.Models;
 using AdrMcp.Services;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -11,6 +12,10 @@ namespace AdrMcp.Tools;
 [McpServerResourceType]
 public sealed class AdrResources(IAdrRepository repo, IAdrGraphService graph)
 {
+    /// <summary>The concrete URI a record is readable at; matches the <c>adr://records/...</c> templates below.</summary>
+    public static string RecordUri(Adr adr) =>
+        adr.Scope is null ? $"adr://records/{adr.Id:D4}" : $"adr://records/{adr.Scope}/{adr.Id:D4}";
+
     [McpServerResource(UriTemplate = "adr://records/{id}", Name = "adr", MimeType = "text/markdown")]
     [Description("One Architectural Decision Record as Markdown, by id (e.g. 1 or 0001) or slug.")]
     public string Record([Description("ADR id or slug.")] string id)
