@@ -1,0 +1,50 @@
+using AdrMcp.Services;
+
+namespace AdrMcp.Tests;
+
+public class TransportOptionsTests
+{
+    private static string? NoEnv(string _) => null;
+
+    [Fact]
+    public void Defaults_are_stdio_on_loopback()
+    {
+        var o = AdrOptions.Resolve([], NoEnv);
+        Assert.Equal("stdio", o.Transport);
+        Assert.Equal("http://127.0.0.1:3001", o.HttpUrl);
+        Assert.Null(o.HttpToken);
+    }
+
+    [Fact]
+    public void Cli_flags_set_http_url_and_token()
+    {
+        var o = AdrOptions.Resolve(["--transport", "HTTP", "--http-url=http://127.0.0.1:5000", "--http-token", "t"], NoEnv);
+        Assert.Equal("http", o.Transport);
+        Assert.Equal("http://127.0.0.1:5000", o.HttpUrl);
+        Assert.Equal("t", o.HttpToken);
+    }
+
+    [Fact]
+    public void Unknown_transport_throws()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => AdrOptions.Resolve(["--transport", "carrier-pigeon"], NoEnv));
+        Assert.Contains("carrier-pigeon", ex.Message);
+    }
+
+    [Fact]
+    public void Env_is_used_when_no_flag_and_cli_wins()
+    {
+        string? Env(string k) => k switch
+        {
+            "ADR_TRANSPORT" => "http",
+            "ADR_HTTP_URL" => "http://127.0.0.1:9",
+            "ADR_HTTP_TOKEN" => "e",
+            _ => null
+        };
+        var fromEnv = AdrOptions.Resolve([], Env);
+        Assert.Equal("http", fromEnv.Transport);
+        Assert.Equal("http://127.0.0.1:9", fromEnv.HttpUrl);
+        Assert.Equal("e", fromEnv.HttpToken);
+        Assert.Equal("stdio", AdrOptions.Resolve(["--transport", "stdio"], Env).Transport);
+    }
+}
