@@ -171,6 +171,8 @@ Read-only MCP resources, for clients that attach context (resource pickers) with
 | `adr://index` | `text/markdown` | The decision index table `render_index` writes |
 | `adr://graph` | `application/json` | The relationship graph (as `get_adr_graph`) |
 
+`resources/list` also enumerates every ADR as a concrete resource (`adr://records/0007`, or `adr://records/billing/0007` on multi-root servers), read live from disk on each call, so pickers can attach any record. Nothing notifies clients of changes; they re-list to see new ADRs.
+
 ## Configuration
 
 Resolved in order: CLI arg → env var → default.
