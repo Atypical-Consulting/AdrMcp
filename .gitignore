@@ -21,3 +21,7 @@ nupkg/
 
 ## Local-only git hooks (personal machine convention, not imposed on contributors)
 .githooks/
+
+## tagout lifecycle kit (local-only: telemetry and agent worktrees)
+.claude/decision-events.jsonl
+.claude/worktrees/
