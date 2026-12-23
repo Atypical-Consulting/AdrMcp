@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AdrMcp.Models;
 using AdrMcp.Services;
 
@@ -69,5 +70,62 @@ public class LintCommandTests
 
         Edit(env, b, x => x.Links.Add(new AdrLink(AdrLinkType.RelatesTo, a)));
         Assert.DoesNotContain("one-sided-link", Run(env).Out);
+    }
+
+    private static TestEnv StaleEnv()
+    {
+        var env = new TestEnv();
+        Edit(env, env.Create("Stale"), a => a.CodeRefs.Add(new CodeRef("src/missing.cs")));
+        return env;
+    }
+
+    [Fact]
+    public void Json_format_parses_with_counts_and_findings()
+    {
+        using var env = StaleEnv();
+        var r = Run(env, "--format", "json");
+        using var doc = JsonDocument.Parse(r.Out);
+        Assert.Equal(1, doc.RootElement.GetProperty("errors").GetInt32());
+        var f = doc.RootElement.GetProperty("findings")[0];
+        Assert.Equal("stale-code-ref", f.GetProperty("check").GetString());
+        Assert.Equal("error", f.GetProperty("severity").GetString());
+    }
+
+    [Fact]
+    public void Github_format_emits_annotations()
+    {
+        using var env = StaleEnv();
+        var r = Run(env, "--format=github");
+        Assert.Contains(r.Out.Split('\n'), l => l.StartsWith("::error file=docs/adr/") && l.Contains("title=adr-lint stale-code-ref::"));
+
+        using var env2 = new TestEnv();
+        int a = env2.Create("A"), b = env2.Create("B");
+        Edit(env2, a, x => x.Links.Add(new AdrLink(AdrLinkType.RelatesTo, b)));
+        Assert.Contains("::warning file=", Run(env2, "--format", "github").Out);
+    }
+
+    [Fact]
+    public void Github_format_escapes_message_and_properties()
+    {
+        var f = new LintFinding(1, "a:b,c.md", ValidationSeverity.Error, "x", "50%\nnext");
+        var o = LintFormatter.Format([f], "github");
+        Assert.Contains("file=a%3Ab%2Cc.md", o);
+        Assert.Contains("::50%25%0Anext", o);
+    }
+
+    [Fact]
+    public void Unknown_format_or_missing_root_exits_two()
+    {
+        using var env = new TestEnv();
+        var r = Run(env, "--format", "yaml");
+        Assert.Equal(2, r.Code);
+        Assert.Equal("", r.Out);
+        Assert.StartsWith("adr-mcp lint:", r.Err);
+
+        var missing = new AdrOptions(Path.Combine(env.RepoRoot, "nope"), env.RepoRoot);
+        var linter = new AdrLinter(env.Repo, env.Validator, env.Graph, env.CodeLinks, missing);
+        var e = new StringWriter();
+        Assert.Equal(2, LintCommand.Run(linter, missing, [], new StringWriter(), e));
+        Assert.StartsWith("adr-mcp lint:", e.ToString());
     }
 }
