@@ -113,7 +113,7 @@
     display: grid; place-items: center;
     font-family: var(--font-mono); font-size: .62rem; font-weight: 700; color: var(--stamp);
   }
-  .nav-links { display: flex; align-items: center; gap: 2rem; }
+  .nav-links { display: flex; align-items: center; gap: 1.5rem; }
   .nav-links a.navlink {
     font-family: var(--font-mono); font-size: .82rem; letter-spacing: .04em; color: var(--muted);
     transition: color .18s ease;
@@ -283,7 +283,7 @@
   .skill .trig em { color: var(--paper); font-style: normal; }
 
   /* quickstart */
-  .qs { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  .qs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; }
   .code {
     border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
     background: var(--ink-2);
@@ -339,6 +339,7 @@
     <nav class="nav-links" aria-label="Primary">
       <a class="navlink" href="#what">What it is</a>
       <a class="navlink" href="#tools">Toolbox</a>
+      <a class="navlink" href="#protocol">Protocol</a>
       <a class="navlink" href="#lifecycle">Lifecycle</a>
       <a class="navlink" href="#skills">Skills</a>
       <a class="nav-gh" href="https://github.com/Atypical-Consulting/AdrMcp">GitHub ↗</a>
@@ -352,7 +353,7 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <p class="eyebrow">MCP Server · .NET 11 · stdio</p>
+        <p class="eyebrow">MCP Server · .NET 11 · stdio · HTTP</p>
         <h1 class="headline">Every architectural decision, <span class="accent">on the record.</span></h1>
         <p class="lead">AdrMcp turns a folder of Markdown decision records into live tools your AI assistant can use — search them, write them, validate them, and trace how one decision superseded another.</p>
 
@@ -393,6 +394,9 @@
   <div class="strip">
     <div class="wrap">
       <span><b>18</b> tools</span>
+      <span><b>3</b> prompts</span>
+      <span>MCP <b>resources</b></span>
+      <span><b>stdio + HTTP</b> transports</span>
       <span><b>MADR 4.0</b> format</span>
       <span><b>Preview</b> by default</span>
       <span><b>Git-native</b> storage</span>
@@ -481,6 +485,37 @@
     </div>
   </section>
 
+  <!-- PROTOCOL -->
+  <section class="band" id="protocol">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Protocol</p>
+        <h2>More than tools.</h2>
+        <p>Clients that attach context or offer slash-style prompts get the decision records without calling a tool: ADRs, the index and the graph as MCP resources, and the three ADR workflows as MCP prompts.</p>
+      </div>
+      <div class="tools">
+        <div class="toolcard reveal">
+          <header><h3>Resources</h3><span class="kind">read-only</span></header>
+          <ul>
+            <li><b>adr://records/{id}</b> <span class="kw">— one ADR, by id or slug</span></li>
+            <li><b>adr://records/{scope}/{id}</b> <span class="kw">— same, on multi-root servers</span></li>
+            <li><b>adr://index</b> <span class="kw">— the decision index table</span></li>
+            <li><b>adr://graph</b> <span class="kw">— the relationship graph, JSON</span></li>
+          </ul>
+        </div>
+        <div class="toolcard reveal">
+          <header><h3>Prompts</h3><span class="kind">guided</span></header>
+          <ul>
+            <li><b>adr-author</b> <span class="kw">— title?, context?</span></li>
+            <li><b>adr-review</b> <span class="kw">— idOrSlug</span></li>
+            <li><b>adr-supersede</b> <span class="kw">— idOrSlug, newTitle?</span></li>
+          </ul>
+        </div>
+      </div>
+      <p class="write-note"><span class="mono">resources/list</span> enumerates every ADR as a concrete resource (<span class="mono">adr://records/0007</span>), read live from disk on each call. The prompts are generated from the same <span class="mono">SKILL.md</span> files the Claude Code skills use, so every client gets one workflow text.</p>
+    </div>
+  </section>
+
   <!-- LIFECYCLE -->
   <section class="band" id="lifecycle">
     <div class="wrap">
@@ -513,7 +548,7 @@
       <div class="sec-head reveal">
         <p class="eyebrow">The craft</p>
         <h2>Skills that supply the judgment the tools don't.</h2>
-        <p>The server provides the mechanics. Three Claude Code skills add the taste — when a decision is worth recording, and whether it's framed honestly.</p>
+        <p>The server provides the mechanics. Three Claude Code skills add the taste — when a decision is worth recording, and whether it's framed honestly. Other clients get the same workflows as <a class="mono" href="#protocol" style="color:var(--stamp)">MCP prompts</a>.</p>
       </div>
       <div class="skills">
         <div class="skill reveal">
@@ -544,7 +579,7 @@
       <div class="sec-head reveal">
         <p class="eyebrow">Quick start</p>
         <h2>Install, then point your client at it.</h2>
-        <p>Runs as a local stdio process your MCP client launches — no port, no server to host.</p>
+        <p>stdio by default: a local process your MCP client launches, no port to open. Streamable HTTP when you need a shared server.</p>
       </div>
       <div class="qs">
         <div class="code reveal">
@@ -571,7 +606,23 @@ dotnet run --project AdrMcp -- \
   }
 }</code></pre>
         </div>
+        <div class="code reveal">
+          <div class="bar"><span class="dot"></span> http transport</div>
+<pre><code><span class="cm"># opt-in Streamable HTTP, loopback by default</span>
+adr-mcp --transport http \
+  --http-token "$ADR_HTTP_TOKEN"
+<span class="cm"># endpoint: http://127.0.0.1:3001/mcp</span>
+
+<span class="cm"># or the container image</span>
+docker run --rm -p 127.0.0.1:3001:3001 \
+  -v "$PWD:/workspace" \
+  -e ADR_TRANSPORT=http \
+  -e ADR_HTTP_URL=http://0.0.0.0:3001 \
+  -e ADR_HTTP_TOKEN=change-me \
+  ghcr.io/atypical-consulting/adr-mcp</code></pre>
+        </div>
       </div>
+      <p class="write-note">Over HTTP, clients connect to <span class="mono">/mcp</span> with <span class="mono">Authorization: Bearer &lt;token&gt;</span> when <span class="mono">--http-token</span> is set; a missing or wrong token gets 401. A request carrying a non-loopback <span class="mono">Origin</span> header (a browser on another site) gets 403, and writes run one at a time behind a process-wide lock. There is no TLS: put a reverse proxy in front before listening beyond localhost. The tool runs on the .NET 11 and ASP.NET Core 11 runtimes, both included in the .NET 11 SDK; the image is built on <span class="mono">aspnet:11.0</span>.</p>
     </div>
   </section>
 

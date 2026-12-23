@@ -95,4 +95,22 @@ public class SiteContentTests
     [Fact]
     public void Strip_tool_count_matches_the_assembly() =>
         Assert.Contains($"<b>{ToolNames().Count}</b> tools", Page());
+
+    [Fact]
+    public void Every_mcp_tool_prompt_and_resource_is_named_on_the_page()
+    {
+        Assert.NotEmpty(ToolNames());
+        Assert.NotEmpty(PromptNames());
+        Assert.NotEmpty(ResourceUris());
+        AllPresent("MCP tools", ToolNames(), PageText());
+        AllPresent("MCP prompts", PromptNames(), PageText());
+        AllPresent("MCP resource URI templates", ResourceUris(), PageText());
+    }
+
+    [Fact]
+    public void Protocol_and_transport_are_presented()
+    {
+        Assert.Contains("id=\"protocol\"", Page());
+        AllPresent("transport tokens", ["--transport http", "/mcp", "--http-token", "ADR_TRANSPORT", "resources/list"], PageText());
+    }
 }
