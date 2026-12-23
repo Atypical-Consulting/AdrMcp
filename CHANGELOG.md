@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.4.0](https://github.com/Atypical-Consulting/AdrMcp/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* **action:** composite Action that lints ADRs and runs in CI ([#52](https://github.com/Atypical-Consulting/AdrMcp/issues/52)) ([#67](https://github.com/Atypical-Consulting/AdrMcp/issues/67)) ([1c78cab](https://github.com/Atypical-Consulting/AdrMcp/commit/1c78cab4e644765a2655ebd08f534317c7d47821))
+* **code-links:** add Roslyn syntax-tree code-link provider ([#55](https://github.com/Atypical-Consulting/AdrMcp/issues/55)) ([#81](https://github.com/Atypical-Consulting/AdrMcp/issues/81)) ([9c88236](https://github.com/Atypical-Consulting/AdrMcp/commit/9c88236f85a594275db2414168983703880b9138))
+* **host:** opt-in Streamable HTTP transport ([#48](https://github.com/Atypical-Consulting/AdrMcp/issues/48)) ([#72](https://github.com/Atypical-Consulting/AdrMcp/issues/72)) ([4e3942d](https://github.com/Atypical-Consulting/AdrMcp/commit/4e3942dddf4726b3e4c43eb2d6e09ec44c4f4de9))
+* **host:** serve the ADR skills as MCP prompts ([#47](https://github.com/Atypical-Consulting/AdrMcp/issues/47)) ([#75](https://github.com/Atypical-Consulting/AdrMcp/issues/75)) ([e59c2c2](https://github.com/Atypical-Consulting/AdrMcp/commit/e59c2c20ea9390b430aac2cb8fd52b84f1097802))
+* **lint:** adr-mcp lint validates an ADR folder without the MCP server ([#51](https://github.com/Atypical-Consulting/AdrMcp/issues/51)) ([#61](https://github.com/Atypical-Consulting/AdrMcp/issues/61)) ([d2e4933](https://github.com/Atypical-Consulting/AdrMcp/commit/d2e4933f0fc59ff4ec85874d064caf44a68d1ee5))
+* **services:** link ADRs across scopes as scope/id ([#59](https://github.com/Atypical-Consulting/AdrMcp/issues/59)) ([#74](https://github.com/Atypical-Consulting/AdrMcp/issues/74)) ([0398290](https://github.com/Atypical-Consulting/AdrMcp/commit/0398290c6a55223ae39c5375a9d5087686520de1))
+* **services:** scope filters and per-root index across the read surface ([#58](https://github.com/Atypical-Consulting/AdrMcp/issues/58)) ([#71](https://github.com/Atypical-Consulting/AdrMcp/issues/71)) ([6930e10](https://github.com/Atypical-Consulting/AdrMcp/commit/6930e10dfbcbf1a2d5734e80de973da584feb5e9))
+* **site:** present the 0.4.0 features on the landing page ([#63](https://github.com/Atypical-Consulting/AdrMcp/issues/63)) ([#83](https://github.com/Atypical-Consulting/AdrMcp/issues/83)) ([3a9a45d](https://github.com/Atypical-Consulting/AdrMcp/commit/3a9a45d4a43e886a78d682584f2cfe3f0a3d450c))
+* support multiple ADR roots as scopes ([#57](https://github.com/Atypical-Consulting/AdrMcp/issues/57)) ([#62](https://github.com/Atypical-Consulting/AdrMcp/issues/62)) ([fc000f1](https://github.com/Atypical-Consulting/AdrMcp/commit/fc000f11e48a5397cf864007a373b86c9c91f0d2))
+* **templates:** add Y-statement authoring template ([#53](https://github.com/Atypical-Consulting/AdrMcp/issues/53)) ([#60](https://github.com/Atypical-Consulting/AdrMcp/issues/60)) ([6040b05](https://github.com/Atypical-Consulting/AdrMcp/commit/6040b0501e07b0a3366284dd41b662972974665c))
+* **templates:** read log4brains-style ADRs and upgrade on first write ([#54](https://github.com/Atypical-Consulting/AdrMcp/issues/54)) ([#65](https://github.com/Atypical-Consulting/AdrMcp/issues/65)) ([20fa9b7](https://github.com/Atypical-Consulting/AdrMcp/commit/20fa9b75d3cb8c81b033dc65455ce87157e4d111))
+* **tools:** list every ADR in resources/list ([#76](https://github.com/Atypical-Consulting/AdrMcp/issues/76)) ([#78](https://github.com/Atypical-Consulting/AdrMcp/issues/78)) ([dc3f9df](https://github.com/Atypical-Consulting/AdrMcp/commit/dc3f9dfff5d43948a648aa7f50f06be72b1c7fa8))
+* **tools:** serve ADRs, index and graph as MCP resources ([#46](https://github.com/Atypical-Consulting/AdrMcp/issues/46)) ([#73](https://github.com/Atypical-Consulting/AdrMcp/issues/73)) ([3f9fcbe](https://github.com/Atypical-Consulting/AdrMcp/commit/3f9fcbe90a4bf8324a22d8aaeeba098688a39ab2))
+
+
+### Bug Fixes
+
+* **host:** harden the HTTP transport ([#77](https://github.com/Atypical-Consulting/AdrMcp/issues/77)) ([#80](https://github.com/Atypical-Consulting/AdrMcp/issues/80)) ([eb5f0a5](https://github.com/Atypical-Consulting/AdrMcp/commit/eb5f0a545ebbe76e54ae7fc2c40819e1e70cd821))
+* **templates:** tolerate decorated legacy status bullets ([#69](https://github.com/Atypical-Consulting/AdrMcp/issues/69)) ([#70](https://github.com/Atypical-Consulting/AdrMcp/issues/70)) ([6f5e245](https://github.com/Atypical-Consulting/AdrMcp/commit/6f5e2451199f750c378cce76c978d2ec6e12c809))
+* **templates:** unique synthetic ids for date-prefixed log4brains files ([#68](https://github.com/Atypical-Consulting/AdrMcp/issues/68)) ([#79](https://github.com/Atypical-Consulting/AdrMcp/issues/79)) ([be12484](https://github.com/Atypical-Consulting/AdrMcp/commit/be124844a76c0340c8d7e633da7d9d092b2294b2))
+
 ## [0.3.0](https://github.com/Atypical-Consulting/AdrMcp/compare/v0.2.1...v0.3.0) (2026-12-23)
 
 
