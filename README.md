@@ -215,6 +215,28 @@ Formats: `text` (default), `json` (`errors`, `warnings`, `findings`), `github` (
 
 Exit codes: `0` no errors, `1` at least one error finding, `2` unknown `--format` or ADR root not found.
 
+### Lint in GitHub Actions
+
+The repo root is a composite Action wrapping `adr-mcp lint` (annotated findings, job fails on errors):
+
+```yaml
+- uses: actions/checkout@v7
+- uses: Atypical-Consulting/AdrMcp@v<next>   # a release that contains `adr-mcp lint`
+  with:
+    adr-root: docs/adr
+```
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `adr-root` | `docs/adr` | ADR folder, relative to the workspace |
+| `repo-root` | `.` | Base for resolving `code_refs` |
+| `format` | `github` | `text`, `json` or `github` |
+| `version` | latest | AdrMcp tool version to install |
+| `source` | none | Extra NuGet source (folder or URL) to install from |
+| `dotnet-version` | `11.0.x` | SDK for `actions/setup-dotnet` |
+
+The default (latest) `version` only works from the first published AdrMcp release that includes `adr-mcp lint`.
+
 ### MCP client config
 
 ```json
@@ -291,6 +313,7 @@ CI/CD runs on GitHub Actions, modeled on [RoselineMCP](https://github.com/Atypic
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
 | `ci.yml` | push / PR to `main`/`dev` | `dotnet run build.cs` matrix (ubuntu/windows/macos); 80% line-coverage gate on ubuntu |
+| `ci.yml` (`adr-lint` job) | push / PR to `main`/`dev` | Runs the root `action.yml` against `docs/adr` with the tool packed from the commit, and asserts a broken fixture fails |
 | `codeql.yml` | push / PR / weekly | CodeQL security analysis (C#) |
 | `pages.yml` | push to `site/**` on `dev` | Publish the landing page to GitHub Pages |
 | `release-please.yml` | push to `dev` | Maintain a release PR (Conventional Commits); on merge, publish NuGet + MCPB + MCP Registry + GHCR image |

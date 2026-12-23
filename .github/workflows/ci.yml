@@ -68,3 +68,40 @@ jobs:
         with:
           name: coverage-report
           path: AdrMcp.Tests/TestResults/coverage.cobertura.xml
+
+  # Dogfood the root action.yml: lint this repo's own ADRs with the tool packed from this commit,
+  # and prove a broken corpus fails the Action (a lint that silently exits 0 cannot pass).
+  adr-lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      # -p:Version overrides Directory.Build.props so the install never resolves a published version.
+      - name: Pack the commit under test
+        run: dotnet pack AdrMcp/AdrMcp.csproj -c Release -o "$RUNNER_TEMP/nupkg" -p:Version=0.0.0-ci
+
+      - name: Lint docs/adr
+        uses: ./
+        with:
+          adr-root: docs/adr
+          version: 0.0.0-ci
+          source: ${{ runner.temp }}/nupkg
+
+      - name: Lint the broken fixture (must fail)
+        id: broken
+        continue-on-error: true
+        uses: ./
+        with:
+          adr-root: .github/adr-lint-fixture
+          format: text # keep the deliberate error out of PR annotations
+          version: 0.0.0-ci
+          source: ${{ runner.temp }}/nupkg
+
+      - name: Assert the broken fixture failed
+        run: test "${{ steps.broken.outcome }}" = failure

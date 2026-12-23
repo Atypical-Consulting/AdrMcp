@@ -107,4 +107,6 @@ dotnet run build.cs -- coverage   # what CI runs on ubuntu (needs the .NET 11 SD
 
 CI runs `build.cs` (an Isotope build; targets `restore`, `compile`, `test`, `coverage`, plus the
 release targets `stamp`, `pack`, `verify-pack`, `mcpb` described in PUBLISH.md) and
-gates merges at **80% line coverage**. Keep new code covered.
+gates merges at **80% line coverage**. Keep new code covered. CI's `adr-lint` job also runs the root
+`action.yml` (composite Action wrapping `adr-mcp lint`) against `docs/adr` and asserts that
+`.github/adr-lint-fixture` fails it.

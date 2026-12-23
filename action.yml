@@ -1,0 +1,31 @@
+name: AdrMcp lint
+description: Validate Architectural Decision Records (structure, links, code_refs) with adr-mcp lint.
+branding: { icon: check-square, color: blue }
+inputs:
+  adr-root:       { description: 'ADR folder, relative to the workspace', default: docs/adr }
+  repo-root:      { description: 'Base for resolving code_refs', default: '.' }
+  format:         { description: 'text | json | github', default: github }
+  version:        { description: 'AdrMcp tool version (empty = latest)', default: '' }
+  source:         { description: 'Extra NuGet source (folder or URL) to install from', default: '' }
+  dotnet-version: { description: '.NET SDK for actions/setup-dotnet', default: '11.0.x' }
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6
+      with: { dotnet-version: '${{ inputs.dotnet-version }}' }
+    - name: Install adr-mcp
+      shell: bash
+      env: { VERSION: '${{ inputs.version }}', SOURCE: '${{ inputs.source }}' }
+      run: |
+        TOOL_PATH="$RUNNER_TEMP/adr-mcp"
+        if ! dotnet tool list --tool-path "$TOOL_PATH" 2>/dev/null | grep -qi '^adrmcp '; then
+          args=(tool install AdrMcp --tool-path "$TOOL_PATH")
+          [ -n "$VERSION" ] && args+=(--version "$VERSION")
+          [ -n "$SOURCE" ] && args+=(--add-source "$SOURCE")
+          dotnet "${args[@]}"
+        fi
+        echo "$TOOL_PATH" >> "$GITHUB_PATH"
+    - name: adr-mcp lint
+      shell: bash
+      env: { ADR_ROOT_IN: '${{ inputs.adr-root }}', REPO_ROOT_IN: '${{ inputs.repo-root }}', FORMAT_IN: '${{ inputs.format }}' }
+      run: adr-mcp lint --adr-root "$ADR_ROOT_IN" --repo-root "$REPO_ROOT_IN" --format "$FORMAT_IN"
