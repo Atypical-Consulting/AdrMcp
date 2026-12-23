@@ -14,13 +14,24 @@ public sealed record AdrOptions(string Root, string RepoRoot)
     /// <summary>One ADR root; <see cref="Name"/> is the scope name (null for a lone root).</summary>
     public IReadOnlyList<AdrRootSpec> Roots { get; init; } = [new AdrRootSpec(null, Root)];
 
+    /// <summary>MCP transport: <c>stdio</c> (default) or <c>http</c> (Streamable HTTP).</summary>
+    public string Transport { get; init; } = "stdio";
+
+    /// <summary>Listen URL for the HTTP transport (loopback by default).</summary>
+    public string HttpUrl { get; init; } = "http://127.0.0.1:3001";
+
+    /// <summary>Optional bearer token required by the HTTP transport; null means no auth.</summary>
+    public string? HttpToken { get; init; }
+
     /// <summary>True when two or more roots are configured (ADRs then carry a scope).</summary>
     public bool IsMultiRoot => Roots.Count > 1;
 
     /// <summary>
     /// Resolves options from (in order) every <c>--adr-root</c> arg (<c>name=path</c> or a plain
     /// path, repeatable), the <c>ADR_ROOT</c> env var (a <see cref="Path.PathSeparator"/> list),
-    /// then <c>./docs/adr</c> under the current directory.
+    /// then <c>./docs/adr</c> under the current directory. Also reads <c>--transport</c>,
+    /// <c>--http-url</c> and <c>--http-token</c> (env <c>ADR_TRANSPORT</c>, <c>ADR_HTTP_URL</c>,
+    /// <c>ADR_HTTP_TOKEN</c>); an unknown transport throws <see cref="ArgumentException"/>.
     /// </summary>
     public static AdrOptions Resolve(string[] args) => Resolve(args, Environment.GetEnvironmentVariable);
 
@@ -49,7 +60,17 @@ public sealed record AdrOptions(string Root, string RepoRoot)
         else
             roots[0] = new AdrRootSpec(null, roots[0].Path);
 
-        return new AdrOptions(roots[0].Path, Path.GetFullPath(repoRoot)) { Roots = roots };
+        string transport = (ArgValue(args, "--transport") ?? getEnv("ADR_TRANSPORT") ?? "stdio").ToLowerInvariant();
+        if (transport is not ("stdio" or "http"))
+            throw new ArgumentException($"Unknown transport '{transport}'; expected 'stdio' or 'http'.");
+
+        return new AdrOptions(roots[0].Path, Path.GetFullPath(repoRoot))
+        {
+            Roots = roots,
+            Transport = transport,
+            HttpUrl = ArgValue(args, "--http-url") ?? getEnv("ADR_HTTP_URL") ?? "http://127.0.0.1:3001",
+            HttpToken = ArgValue(args, "--http-token") ?? getEnv("ADR_HTTP_TOKEN"),
+        };
     }
 
     private static AdrRootSpec ParseRoot(string entry)
