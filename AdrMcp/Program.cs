@@ -1,3 +1,4 @@
+using AdrMcp;
 using AdrMcp.Interfaces;
 using AdrMcp.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,15 @@ builder.Services.AddSingleton<IAdrGraphService, AdrGraphService>();
 builder.Services.AddSingleton<IEmbeddingProvider, LexicalEmbeddingProvider>();
 builder.Services.AddSingleton<ISearchService, SearchService>();
 builder.Services.AddSingleton<ICodeLinkProvider, FileSystemCodeLinkProvider>();
+builder.Services.AddSingleton<AdrLinter>();
+
+// `adr-mcp lint` runs the checks and exits; no MCP host.
+if (args.Length > 0 && args[0] == "lint")
+{
+    using var lintHost = builder.Build();
+    return LintCommand.Run(lintHost.Services.GetRequiredService<AdrLinter>(),
+        lintHost.Services.GetRequiredService<AdrOptions>(), args[1..], Console.Out, Console.Error);
+}
 
 // MCP server over stdio; tools discovered via [McpServerToolType] in this assembly.
 builder.Services
@@ -28,3 +38,4 @@ builder.Services
     .WithToolsFromAssembly();
 
 await builder.Build().RunAsync();
+return 0;
