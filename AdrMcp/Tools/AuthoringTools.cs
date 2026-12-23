@@ -142,30 +142,33 @@ public sealed class AuthoringTools
     {
         var from = _repo.Find(fromIdOrSlug) ?? throw new McpException($"ADR '{fromIdOrSlug}' not found.");
         var to = _repo.Find(toIdOrSlug) ?? throw new McpException($"ADR '{toIdOrSlug}' not found.");
-        if (from.Scope != to.Scope) throw new McpException("Cross-scope links are not supported yet.");
-        if (from.Id == to.Id) throw new McpException("Cannot link an ADR to itself.");
+        if (from.Id == to.Id && from.Scope == to.Scope) throw new McpException("Cannot link an ADR to itself.");
 
         var linkType = EnumMap.ParseLinkType(type);
-        AddLinkIfMissing(from, linkType, to.Id);
+        AddLinkIfMissing(from, linkType, to.Id, to.Scope == from.Scope ? null : to.Scope);
 
         var commit = !previewOnly;
         var changes = new List<FileChange> { Authoring.Stage(_repo, from, commit) };
 
         if (bidirectional)
         {
-            AddLinkIfMissing(to, EnumMap.Inverse(linkType), from.Id);
+            AddLinkIfMissing(to, EnumMap.Inverse(linkType), from.Id, from.Scope == to.Scope ? null : from.Scope);
             changes.Add(Authoring.Stage(_repo, to, commit));
         }
 
         return Authoring.Result(commit,
-            $"link ADR {from.Id:D4} {EnumMap.ToWire(linkType)} ADR {to.Id:D4}", changes.ToArray());
+            $"link ADR {Qualified(from, to)} {EnumMap.ToWire(linkType)} ADR {Qualified(to, from)}", changes.ToArray());
     }
 
-    private static void AddLinkIfMissing(Adr adr, AdrLinkType type, int targetId)
+    private static void AddLinkIfMissing(Adr adr, AdrLinkType type, int targetId, string? targetScope)
     {
-        if (!adr.Links.Any(l => l.Type == type && l.TargetId == targetId))
-            adr.Links.Add(new AdrLink(type, targetId));
+        if (!adr.Links.Any(l => l.Type == type && l.TargetId == targetId && l.TargetScope == targetScope))
+            adr.Links.Add(new AdrLink(type, targetId, targetScope));
     }
+
+    // "0007" within a scope, "billing/0007" when the other side lives elsewhere.
+    private static string Qualified(Adr adr, Adr other) =>
+        adr.Scope == other.Scope ? $"{adr.Id:D4}" : $"{adr.Scope}/{adr.Id:D4}";
 
     private static TemplateKind ParseTemplate(string template) =>
         template.Trim().ToLowerInvariant() switch

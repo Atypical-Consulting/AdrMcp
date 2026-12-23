@@ -167,12 +167,11 @@ public class MultiRootTests
     }
 
     [Fact]
-    public void Supersede_stays_in_scope_and_cross_scope_link_is_refused()
+    public void Supersede_stays_in_scope()
     {
         using var t = Seeded();
         t.Authoring.SupersedeAdr("auth/0001", "Replacement", previewOnly: false);
         Assert.True(File.Exists(Path.Combine(t.Auth, "0002-replacement.md")));
-        Assert.Throws<McpException>(() => t.Authoring.LinkAdrs("billing/0001", "auth/0001"));
     }
 
     [Fact]
@@ -313,5 +312,97 @@ public class MultiRootTests
         Assert.True(File.Exists(Path.Combine(t.Auth, "README.md")));
         Assert.False(File.Exists(Path.Combine(t.Billing, "README.md")));
         Assert.Throws<McpException>(() => t.Utility.RenderIndex(scope: "nope"));
+    }
+
+    private static TwoRoots Linked()
+    {
+        var t = Seeded();
+        t.Write(t.Auth, "0003-auth-three.md", "Auth three");
+        t.Authoring.LinkAdrs("billing/0001", "auth/0003", previewOnly: false);
+        return t;
+    }
+
+    [Fact]
+    public void Cross_scope_link_is_written_both_ways()
+    {
+        using var t = Seeded();
+        t.Write(t.Auth, "0003-auth-three.md", "Auth three");
+        var bill = Path.Combine(t.Billing, "0001-bill-one.md");
+        var auth = Path.Combine(t.Auth, "0003-auth-three.md");
+        var (b0, a0) = (File.ReadAllText(bill), File.ReadAllText(auth));
+        var preview = t.Authoring.LinkAdrs("billing/0001", "auth/0003");
+        Assert.Equal(2, preview.Changes.Count);
+        Assert.Contains("billing/0001", preview.Message);
+        Assert.Contains("auth/0003", preview.Message);
+        Assert.Equal((b0, a0), (File.ReadAllText(bill), File.ReadAllText(auth)));
+
+        t.Authoring.LinkAdrs("billing/0001", "auth/0003", previewOnly: false);
+        Assert.Matches(@"target: 3\r?\n\s*scope: auth", File.ReadAllText(bill));
+        Assert.Matches(@"target: 1\r?\n\s*scope: billing", File.ReadAllText(auth));
+    }
+
+    [Fact]
+    public void Same_id_different_scope_is_not_a_self_link()
+    {
+        using var t = Seeded();
+        t.Authoring.LinkAdrs("billing/0001", "auth/0001", previewOnly: false);
+        Assert.Throws<McpException>(() => t.Authoring.LinkAdrs("auth/0001", "auth/0001"));
+    }
+
+    [Fact]
+    public void Cross_scope_link_validates_and_displays()
+    {
+        using var t = Linked();
+        Assert.DoesNotContain("Dangling link", JsonSerializer.Serialize(t.Intelligence.ValidateAdr()));
+        Assert.Contains("relates-to -> auth/0003", t.Navigation.GetAdr("billing/0001").Links);
+
+        File.Delete(Path.Combine(t.Auth, "0003-auth-three.md"));
+        Assert.Contains(t.Intelligence.ValidateAdr("billing/0001").Single().Issues,
+            i => i.Message == "Dangling link: relates-to -> ADR auth/0003 does not exist.");
+    }
+
+    [Fact]
+    public void Graph_and_related_follow_cross_scope_links()
+    {
+        using var t = Linked();
+        t.Write(t.Auth, "0001-auth-one.md", "Auth one");
+        Assert.Contains(t.Navigation.GetAdrGraph().Edges,
+            e => e.From == 1 && e.FromScope == "billing" && e.To == 3 && e.ToScope == "auth");
+        Assert.Contains(t.Navigation.FindRelatedAdrs("auth/0003").Incoming, e => e.From == 1 && e.FromScope == "billing");
+        Assert.Empty(t.Navigation.FindRelatedAdrs("auth/0001").Incoming);
+    }
+
+    [Fact]
+    public void Single_root_links_render_without_scope_key()
+    {
+        using var env = new TestEnv();
+        env.Create("One");
+        env.Create("Two");
+        env.Authoring.LinkAdrs("1", "2", previewOnly: false);
+        foreach (var f in Directory.GetFiles(env.Root, "*.md"))
+            Assert.DoesNotContain("scope:", File.ReadAllText(f));
+    }
+
+    [Fact]
+    public void Intelligence_tools_filter_by_scope_and_qualify_coverage_ids()
+    {
+        using var t = Postgres();
+        Assert.All(t.Intelligence.FindStaleAdrs(scope: "auth"), s => Assert.Equal("auth", s.Scope));
+        Assert.Single(t.Intelligence.FindStaleAdrs(scope: "auth"));
+        Assert.All(t.Intelligence.DetectConflicts(scope: "billing"), c => Assert.Equal("billing", c.Scope));
+        var all = t.Intelligence.CoverageReport().Single(c => c.Area == "db");
+        Assert.Equal(2, all.AdrCount);
+        Assert.Contains("billing/0001", all.AdrRefs!);
+        Assert.Contains("auth/0001", all.AdrRefs!);
+        Assert.Equal(1, t.Intelligence.CoverageReport(scope: "auth").Single(c => c.Area == "db").AdrCount);
+        Assert.Throws<McpException>(() => t.Intelligence.CoverageReport(scope: "nope"));
+    }
+
+    [Fact]
+    public void Single_root_coverage_has_no_refs()
+    {
+        using var env = new TestEnv();
+        env.Create("One");
+        Assert.DoesNotContain("AdrRefs", JsonSerializer.Serialize(env.Intelligence.CoverageReport()));
     }
 }
