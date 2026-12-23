@@ -40,7 +40,7 @@ stdio MCP host.
 
 ADRs are Markdown files under **`docs/adr/`**, one file per decision, numbered
 and slugged (e.g. `0000-record-architecture-decisions.md`). The default
-authoring format is **MADR 4.0**; a **Nygard** template is also supported. An
+authoring format is **MADR 4.0**; a **Nygard** and a **Y-statement** template are also supported. An
 index can be regenerated with `render_index`.
 
 **Reading legacy corpora.** `AdrRepositoryService` also reads classic

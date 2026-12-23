@@ -3,7 +3,7 @@ using AdrMcp.Models;
 
 namespace AdrMcp.Services;
 
-/// <summary>Renders ADR bodies for the supported templates (MADR 4.0 default, Nygard classic).</summary>
+/// <summary>Renders ADR bodies for the supported templates (MADR 4.0 default, Nygard classic, Y-statement).</summary>
 public sealed class AdrTemplateService : IAdrTemplateService
 {
     private const string Placeholder = "_To be documented._";
@@ -11,12 +11,13 @@ public sealed class AdrTemplateService : IAdrTemplateService
     public string Render(TemplateKind kind, AdrDraft draft) => kind switch
     {
         TemplateKind.Nygard => RenderNygard(draft),
+        TemplateKind.YStatement => RenderYStatement(draft),
         _ => RenderMadr(draft)
     };
 
     public IReadOnlyList<string> RequiredSections(TemplateKind kind) => kind switch
     {
-        TemplateKind.Nygard => new[] { "Context", "Decision", "Consequences" },
+        TemplateKind.Nygard or TemplateKind.YStatement => new[] { "Context", "Decision", "Consequences" },
         _ => new[] { "Context and Problem Statement", "Decision Outcome", "Consequences" }
     };
 
@@ -62,6 +63,32 @@ public sealed class AdrTemplateService : IAdrTemplateService
 
         {Or(d.Consequences)}
         """;
+
+    private static string RenderYStatement(AdrDraft d)
+    {
+        static string Clause(string? s, string placeholder) =>
+            string.IsNullOrWhiteSpace(s) ? placeholder : s.Trim().TrimEnd('.', ' ');
+
+        var neglected = d.Options is { Count: > 0 }
+            ? string.Join(", ", d.Options.Select(o => o.Trim()))
+            : "_other options_";
+
+        return $"""
+        # {d.Title}
+
+        ## Context
+
+        {Or(d.Context)}
+
+        ## Decision
+
+        In the context of {Clause(d.Context, "_use case_")}, facing _concern_, we decided for {Clause(d.Decision, "_chosen option_")} and neglected {neglected}, to achieve _quality_, accepting {Clause(d.Consequences, "_downside_")}.
+
+        ## Consequences
+
+        {Or(d.Consequences)}
+        """;
+    }
 
     private static string Or(string? s) => string.IsNullOrWhiteSpace(s) ? Placeholder : s.Trim();
 }
