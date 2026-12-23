@@ -256,7 +256,8 @@
   .toolcard li .kw { color: var(--muted-2); }
   .pillars.two { grid-template-columns: repeat(2, 1fr); }
   .scope-notes { margin-top: 0; }
-  .adr-log ul { grid-template-columns: repeat(2, 1fr); column-gap: 1.6rem; }
+  .adr-log ul { display: block; columns: 2; column-gap: 2rem; }
+  .adr-log li { align-items: baseline; break-inside: avoid; margin-bottom: .6rem; }
   .adr-log li a { display: flex; align-items: baseline; gap: .6rem; transition: color .18s; }
   .adr-log li a:hover b, .adr-log .more:hover { color: var(--stamp); }
   .adr-log .more { display: inline-block; margin-top: 1.2rem; font-family: var(--font-mono); font-size: .84rem; color: var(--paper); transition: color .18s; }
@@ -318,7 +319,8 @@
   @media (max-width: 900px) {
     .hero-grid { grid-template-columns: 1fr; }
     .record { order: -1; }
-    .pillars, .pillars.two, .tools, .skills, .qs, .adr-log ul { grid-template-columns: 1fr; }
+    .pillars, .pillars.two, .tools, .skills, .qs { grid-template-columns: 1fr; }
+    .adr-log ul { columns: 1; }
     .nav-links a.navlink { display: none; }
   }
 
@@ -759,7 +761,7 @@ dotnet run --project AdrMcp -- \
         </div>
         <div class="code reveal">
           <div class="bar"><span class="dot"></span> http transport</div>
-<pre><code><span class="cm"># opt-in Streamable HTTP, loopback by default</span>
+<pre><code><span class="cm"># opt-in, loopback by default</span>
 adr-mcp --transport http \
   --http-token "$ADR_HTTP_TOKEN"
 <span class="cm"># endpoint: http://127.0.0.1:3001/mcp</span>
