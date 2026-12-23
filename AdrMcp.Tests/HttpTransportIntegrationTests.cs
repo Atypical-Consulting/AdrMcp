@@ -15,7 +15,13 @@ public class HttpTransportIntegrationTests
 
         public ValueTask DisposeAsync()
         {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            try
+            { if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+            }
+            catch (InvalidOperationException) { }
             process.Dispose();
             return ValueTask.CompletedTask;
         }
@@ -40,12 +46,14 @@ public class HttpTransportIntegrationTests
                      Path.Combine(Path.GetTempPath(), "adrmcp-http", Guid.NewGuid().ToString("N")),
                      "--transport", "http", "--http-url", url
                  }.Concat(extra))
+        {
             psi.ArgumentList.Add(a);
+        }
 
         var process = Process.Start(psi)!;
         var stderr = new StringBuilder();
-        process.ErrorDataReceived += (_, e) => { lock (stderr) stderr.AppendLine(e.Data); };
-        process.OutputDataReceived += (_, e) => { lock (stderr) stderr.AppendLine(e.Data); };
+        process.ErrorDataReceived += (_, e) => { lock (stderr) { stderr.AppendLine(e.Data); } };
+        process.OutputDataReceived += (_, e) => { lock (stderr) { stderr.AppendLine(e.Data); } };
         process.BeginErrorReadLine();
         process.BeginOutputReadLine();
         var server = new Server(process, stderr, url);
@@ -66,7 +74,12 @@ public class HttpTransportIntegrationTests
             catch (SocketException)
             {
                 await server.DisposeAsync();
-                string log; lock (stderr) log = stderr.ToString();
+                string log;
+                lock (stderr)
+                {
+                    log = stderr.ToString();
+                }
+
                 throw new InvalidOperationException("HTTP server did not start: " + log);
             }
         }
@@ -102,5 +115,18 @@ public class HttpTransportIntegrationTests
 
         await using var client = await Connect(server, "s3cret");
         Assert.Contains("list_adrs", (await client.ListToolsAsync()).Select(t => t.Name));
+    }
+
+    [Fact]
+    public async Task Cross_site_origin_is_refused()
+    {
+        await using var server = await StartServer();
+        using var http = new HttpClient();
+        using var req = new HttpRequestMessage(HttpMethod.Post, server.Endpoint)
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json")
+        };
+        req.Headers.Add("Origin", "http://evil.example");
+        Assert.Equal(HttpStatusCode.Forbidden, (await http.SendAsync(req)).StatusCode);
     }
 }

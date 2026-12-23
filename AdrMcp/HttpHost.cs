@@ -17,8 +17,16 @@ public static class HttpHost
     /// <summary>True when no token is configured, or the header is exactly <c>Bearer &lt;token&gt;</c>.</summary>
     public static bool IsAuthorized(string? authorizationHeader, string? token)
     {
-        if (string.IsNullOrEmpty(token)) return true;
-        if (authorizationHeader is null) return false;
+        if (string.IsNullOrEmpty(token))
+        {
+            return true;
+        }
+
+        if (authorizationHeader is null)
+        {
+            return false;
+        }
+
         var expected = Encoding.UTF8.GetBytes("Bearer " + token);
         var actual = Encoding.UTF8.GetBytes(authorizationHeader);
         return expected.Length == actual.Length && CryptographicOperations.FixedTimeEquals(expected, actual);
@@ -27,7 +35,11 @@ public static class HttpHost
     /// <summary>True when the URL's host is <c>localhost</c> or a loopback IP.</summary>
     public static bool IsLoopback(string url)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return false;
+        }
+
         return uri.IsLoopback
                || (IPAddress.TryParse(uri.Host.Trim('[', ']'), out var ip) && IPAddress.IsLoopback(ip));
     }
@@ -44,6 +56,19 @@ public static class HttpHost
         builder.WebHost.UseUrls(options.HttpUrl);
 
         var app = builder.Build();
+
+        // DNS-rebinding / cross-site defence (MCP Streamable HTTP spec): a browser sends Origin;
+        // MCP clients do not. Refuse any non-loopback Origin.
+        app.Use(async (ctx, next) =>
+        {
+            string origin = ctx.Request.Headers.Origin.ToString();
+            if (origin.Length > 0 && !IsLoopback(origin))
+            {
+                ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+            await next();
+        });
 
         if (!string.IsNullOrEmpty(options.HttpToken))
         {
