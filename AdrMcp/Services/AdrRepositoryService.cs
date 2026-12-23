@@ -175,7 +175,7 @@ public sealed class AdrRepositoryService : IAdrRepository
             Deciders = adr.Deciders.Count > 0 ? adr.Deciders : null,
             Tags = adr.Tags.Count > 0 ? adr.Tags : null,
             Links = adr.Links.Count > 0
-                ? adr.Links.Select(l => new LinkDto { Type = EnumMap.ToWire(l.Type), Target = l.TargetId }).ToList()
+                ? adr.Links.Select(l => new LinkDto { Type = EnumMap.ToWire(l.Type), Target = l.TargetId, Scope = l.TargetScope == adr.Scope ? null : l.TargetScope }).ToList()
                 : null,
             CodeRefs = adr.CodeRefs.Count > 0
                 ? adr.CodeRefs.Select(c => new CodeRefDto { Path = c.Path, Symbol = c.Symbol, Line = c.Line }).ToList()
@@ -218,7 +218,7 @@ public sealed class AdrRepositoryService : IAdrRepository
             Date = DateOnly.TryParse(dto.Date, out var d) ? d : default,
             Deciders = dto.Deciders ?? new(),
             Tags = dto.Tags ?? new(),
-            Links = (dto.Links ?? new()).Select(l => new AdrLink(EnumMap.ParseLinkType(l.Type), l.Target)).ToList(),
+            Links = (dto.Links ?? new()).Select(l => new AdrLink(EnumMap.ParseLinkType(l.Type), l.Target, string.IsNullOrWhiteSpace(l.Scope) ? null : l.Scope)).ToList(),
             CodeRefs = (dto.CodeRefs ?? new()).Select(c => new CodeRef(c.Path ?? "", c.Symbol, c.Line)).ToList(),
             Body = body,
             FilePath = path
@@ -369,6 +369,7 @@ public sealed class AdrRepositoryService : IAdrRepository
     {
         public string? Type { get; set; }
         public int Target { get; set; }
+        public string? Scope { get; set; }
     }
 
     private sealed class CodeRefDto

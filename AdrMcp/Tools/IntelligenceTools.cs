@@ -51,15 +51,24 @@ public sealed class IntelligenceTools
 
     [McpServerTool(Name = "detect_conflicts", ReadOnly = true, Idempotent = true)]
     [Description("Find ADR pairs that conflict: explicit conflicts-with links plus highly similar accepted decisions.")]
-    public IReadOnlyList<ConflictReport> DetectConflicts()
-        => _search.DetectConflicts(_repo.LoadAll());
+    public IReadOnlyList<ConflictReport> DetectConflicts(
+        [Description("Only ADRs in this scope (multi-root servers).")] string? scope = null)
+    {
+        _repo.LoadAll(scope); // validates the scope name
+        var found = _search.DetectConflicts(_repo.LoadAll());
+        return scope is null
+            ? found
+            : found.Where(c => string.Equals(c.Scope, scope, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(c.OtherScope, scope, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
 
     [McpServerTool(Name = "find_stale_adrs", ReadOnly = true, Idempotent = true)]
     [Description("Find non-rejected ADRs whose code_refs no longer resolve against the repository (stale decisions).")]
-    public IReadOnlyList<StaleAdr> FindStaleAdrs()
+    public IReadOnlyList<StaleAdr> FindStaleAdrs(
+        [Description("Only ADRs in this scope (multi-root servers).")] string? scope = null)
     {
         var stale = new List<StaleAdr>();
-        foreach (var adr in _repo.LoadAll())
+        foreach (var adr in _repo.LoadAll(scope))
         {
             if (adr.Status == AdrStatus.Rejected || adr.CodeRefs.Count == 0) continue;
             var broken = adr.CodeRefs.Where(r => !_codeLinks.Resolves(r, _options.RepoRoot)).ToList();
@@ -71,9 +80,10 @@ public sealed class IntelligenceTools
     [McpServerTool(Name = "coverage_report", ReadOnly = true, Idempotent = true)]
     [Description("Report ADR coverage per architectural area (mapped to tags). Areas with zero ADRs are decision gaps. Provide 'areas' to check a specific set, otherwise all tags are reported.")]
     public IReadOnlyList<CoverageArea> CoverageReport(
-        [Description("Areas (tags) to check. Omit to report every tag present in the corpus.")] string[]? areas = null)
+        [Description("Areas (tags) to check. Omit to report every tag present in the corpus.")] string[]? areas = null,
+        [Description("Only ADRs in this scope (multi-root servers).")] string? scope = null)
     {
-        var all = _repo.LoadAll();
+        var all = _repo.LoadAll(scope);
         var areaList = areas is { Length: > 0 }
             ? areas.ToList()
             : all.SelectMany(a => a.Tags).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(t => t).ToList();
@@ -82,7 +92,8 @@ public sealed class IntelligenceTools
             .Select(area =>
             {
                 var matches = all.Where(a => a.Tags.Contains(area, StringComparer.OrdinalIgnoreCase)).ToList();
-                return new CoverageArea(area, matches.Count, matches.Select(a => a.Id).ToList());
+                return new CoverageArea(area, matches.Count, matches.Select(a => a.Id).ToList(),
+                    matches.Any(a => a.Scope is not null) ? matches.Select(a => $"{a.Scope}/{a.Id:D4}").ToList() : null);
             })
             .OrderBy(c => c.AdrCount).ThenBy(c => c.Area)
             .ToList();

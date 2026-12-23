@@ -28,11 +28,11 @@ public sealed class AdrValidationService : IAdrValidator
         if (all.Count(a => a.Id == adr.Id && a.Scope == adr.Scope) > 1)
             issues.Add(new(ValidationSeverity.Error, $"Duplicate ADR id {adr.Id}."));
 
-        var ids = all.Where(a => a.Scope == adr.Scope).Select(a => a.Id).ToHashSet();
+        var keys = all.Select(a => (a.Scope, a.Id)).ToHashSet();
         foreach (var link in adr.Links)
-            if (!ids.Contains(link.TargetId))
+            if (!keys.Contains((link.TargetScope ?? adr.Scope, link.TargetId)))
                 issues.Add(new(ValidationSeverity.Error,
-                    $"Dangling link: {EnumMap.ToWire(link.Type)} -> ADR {link.TargetId} does not exist."));
+                    $"Dangling link: {EnumMap.ToWire(link.Type)} -> ADR {(link.TargetScope is null ? link.TargetId.ToString() : $"{link.TargetScope}/{link.TargetId:D4}")} does not exist."));
 
         if (adr.Status == AdrStatus.Superseded &&
             !adr.Links.Any(l => l.Type == AdrLinkType.SupersededBy))

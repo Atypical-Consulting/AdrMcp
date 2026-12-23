@@ -6,6 +6,7 @@ WORKDIR /src
 COPY AdrMcp.slnx .
 COPY AdrMcp/AdrMcp.csproj AdrMcp/
 RUN dotnet restore AdrMcp/AdrMcp.csproj
+COPY .claude/skills/ .claude/skills/
 COPY AdrMcp/ AdrMcp/
 RUN dotnet publish AdrMcp/AdrMcp.csproj -c Release -o /app
 

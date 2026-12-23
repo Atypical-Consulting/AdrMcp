@@ -24,8 +24,8 @@ public static class ServerSetup
         services.AddSingleton<ICodeLinkProvider, FileSystemCodeLinkProvider>();
         services.AddSingleton<AdrLinter>();
 
-        // Tools/resources are discovered via [McpServerToolType]/[McpServerResourceType] in this assembly.
-        return services.AddMcpServer().WithToolsFromAssembly().WithResourcesFromAssembly()
+        // Tools, resources and prompts are discovered via [McpServerToolType] / [McpServerResourceType] / [McpServerPromptType] in this assembly.
+        return services.AddMcpServer().WithToolsFromAssembly().WithResourcesFromAssembly().WithPromptsFromAssembly()
             // Templates are not listed by resources/list; enumerate every ADR so resource pickers can attach one.
             .WithListResourcesHandler((ctx, _) => ValueTask.FromResult(new ListResourcesResult
             {
