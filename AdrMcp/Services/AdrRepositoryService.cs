@@ -140,6 +140,14 @@ public sealed class AdrRepositoryService : IAdrRepository
                ?? all.FirstOrDefault(a => a.FileName.Equals(key, StringComparison.OrdinalIgnoreCase));
     }
 
+    // ponytail: one process-wide lock across all scopes; per-scope locks if write contention ever matters.
+    private readonly object _writeGate = new();
+
+    public T Exclusive<T>(Func<T> body)
+    {
+        lock (_writeGate) return body();
+    }
+
     public int NextId(string? scope = null)
     {
         if (_options.IsMultiRoot && scope is null)

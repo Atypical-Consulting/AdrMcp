@@ -46,7 +46,7 @@ public static class HttpHost
 
     public static async Task RunAsync(string[] args, AdrOptions options)
     {
-        var builder = WebApplication.CreateBuilder(args);
+        var builder = WebApplication.CreateBuilder(); // no CLI args: --urls/--environment must not configure the host
 
         // stdout is not the protocol here, but keep logs on stderr for parity with stdio mode.
         builder.Logging.ClearProviders();
@@ -85,7 +85,7 @@ public static class HttpHost
         else if (!IsLoopback(options.HttpUrl))
         {
             app.Logger.LogWarning(
-                "Listening on {Url} without --http-token: anyone who can reach it can use the ADR tools.", options.HttpUrl);
+                "Listening on {Url} without --http-token (an empty token counts as no token): anyone who can reach it can use the ADR tools.", options.HttpUrl);
         }
 
         app.MapMcp("/mcp");

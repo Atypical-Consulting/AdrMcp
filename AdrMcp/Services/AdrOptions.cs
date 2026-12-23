@@ -30,13 +30,20 @@ public sealed record AdrOptions(string Root, string RepoRoot)
     /// Resolves options from (in order) every <c>--adr-root</c> arg (<c>name=path</c> or a plain
     /// path, repeatable), the <c>ADR_ROOT</c> env var (a <see cref="Path.PathSeparator"/> list),
     /// then <c>./docs/adr</c> under the current directory. Also reads <c>--transport</c>,
-    /// <c>--http-url</c> and <c>--http-token</c> (env <c>ADR_TRANSPORT</c>, <c>ADR_HTTP_URL</c>,
+    /// <c>--http-url</c> and <c>--http-token</c> (a blank token counts as unset; env <c>ADR_TRANSPORT</c>, <c>ADR_HTTP_URL</c>,
     /// <c>ADR_HTTP_TOKEN</c>); an unknown transport throws <see cref="ArgumentException"/>.
     /// </summary>
     public static AdrOptions Resolve(string[] args) => Resolve(args, Environment.GetEnvironmentVariable);
 
     /// <summary>Same as <see cref="Resolve(string[])"/> with an injectable environment reader.</summary>
     public static AdrOptions Resolve(string[] args, Func<string, string?> getEnv)
+        => Resolve(args, getEnv, validateTransport: true);
+
+    /// <summary>
+    /// Same as above; pass <paramref name="validateTransport"/> false (e.g. for <c>lint</c>, which
+    /// ignores the transport) to skip the transport check and fall back to stdio on an unknown value.
+    /// </summary>
+    public static AdrOptions Resolve(string[] args, Func<string, string?> getEnv, bool validateTransport)
     {
         string repoRoot = ArgValue(args, "--repo-root")
                           ?? getEnv("ADR_REPO_ROOT")
@@ -62,16 +69,21 @@ public sealed record AdrOptions(string Root, string RepoRoot)
 
         string transport = (ArgValue(args, "--transport") ?? getEnv("ADR_TRANSPORT") ?? "stdio").ToLowerInvariant();
         if (transport is not ("stdio" or "http"))
-            throw new ArgumentException($"Unknown transport '{transport}'; expected 'stdio' or 'http'.");
+        {
+            if (!validateTransport) transport = "stdio";
+            else throw new ArgumentException($"Unknown transport '{transport}'; expected 'stdio' or 'http'.");
+        }
 
         return new AdrOptions(roots[0].Path, Path.GetFullPath(repoRoot))
         {
             Roots = roots,
             Transport = transport,
             HttpUrl = ArgValue(args, "--http-url") ?? getEnv("ADR_HTTP_URL") ?? "http://127.0.0.1:3001",
-            HttpToken = ArgValue(args, "--http-token") ?? getEnv("ADR_HTTP_TOKEN"),
+            HttpToken = NullIfBlank(ArgValue(args, "--http-token")) ?? NullIfBlank(getEnv("ADR_HTTP_TOKEN")),
         };
     }
+
+    private static string? NullIfBlank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v;
 
     private static AdrRootSpec ParseRoot(string entry)
     {

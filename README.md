@@ -292,6 +292,13 @@ warning. Set `--http-token` before listening beyond localhost: write tools stay 
 but anyone holding the token can pass `previewOnly=false`. There is no TLS; terminate it in a
 reverse proxy.
 
+An empty or whitespace `--http-token` / `ADR_HTTP_TOKEN` counts as unset: that source is skipped and
+the next one is used (so `--http-token ""` with `ADR_HTTP_TOKEN=secret` authenticates with `secret`);
+with no token left there is no auth, and a non-loopback bind logs the warning above. Only the
+`--http-url` option sets the listen address: other CLI args such as `--urls` or `--environment` do
+not configure the HTTP host. Mutating tool calls are serialized within the process, so concurrent
+sessions cannot be handed the same ADR id; there is no cross-process locking.
+
 ### Docker
 
 ```bash

@@ -88,6 +88,9 @@ frontmatter on the first write.
   `coverage_report`, `suggest_adr_from_change`, `detect_conflicts`) build on
   this abstraction — keep the provider seam intact rather than reaching into
   the filesystem directly from tools.
+- **Serialized writes.** Mutating tools run inside `IAdrRepository.Exclusive(...)` (one
+  process-wide lock in `AdrRepositoryService`) so `NextId` + `Save` is atomic across HTTP sessions.
+  New mutating tools must do the same.
 - **Search.** `SearchService` combines lexical matching with semantic
   (embedding-based) search via `IEmbeddingProvider`.
 

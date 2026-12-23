@@ -70,4 +70,19 @@ public class HttpHostTests
     [InlineData("not a url", false)]
     public void IsLoopback_classifies_hosts(string url, bool expected) =>
         Assert.Equal(expected, HttpHost.IsLoopback(url));
+
+    [Fact]
+    public void Blank_http_token_falls_through_to_env_then_null()
+    {
+        string? Env(string k) => k == "ADR_HTTP_TOKEN" ? "secret" : null;
+        Assert.Equal("secret", AdrOptions.Resolve(["--http-token", ""], Env).HttpToken);
+        Assert.Null(AdrOptions.Resolve(["--http-token", ""], _ => null).HttpToken);
+        Assert.Null(AdrOptions.Resolve(["--http-token", "  "], k => k == "ADR_HTTP_TOKEN" ? "" : null).HttpToken);
+    }
+
+    [Fact]
+    public void Transport_validation_can_be_skipped()
+    {
+        Assert.Equal("stdio", AdrOptions.Resolve(["--transport", "bogus"], _ => null, validateTransport: false).Transport);
+    }
 }
