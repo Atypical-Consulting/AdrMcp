@@ -13,6 +13,7 @@ public sealed class AdrLinter(
         var all = repo.LoadAll();
         var byId = all.GroupBy(a => (a.Scope, a.Id)).ToDictionary(g => g.Key, g => g.First()); // duplicate ids are reported by `validate`
         var findings = new List<LintFinding>();
+        static string Ref(string? scope, int id) => scope is null ? id.ToString() : $"{scope}/{id}";
 
         string FileOf(Adr a) => Path.GetRelativePath(options.RepoRoot, repo.PathFor(a)).Replace('\\', '/');
 
@@ -35,7 +36,7 @@ public sealed class AdrLinter(
             var inverse = EnumMap.ToWire(EnumMap.Inverse(EnumMap.ParseLinkType(e.Type)));
             if (!present.Contains((e.ToScope, e.To, e.FromScope, e.From, inverse)))
                 findings.Add(new(from.Id, FileOf(from), ValidationSeverity.Warning, "one-sided-link",
-                    $"{e.Type} -> ADR {e.To} has no inverse {inverse} link on ADR {e.To}"));
+                    $"{e.Type} -> ADR {Ref(e.ToScope, e.To)} has no inverse {inverse} link on ADR {Ref(e.ToScope, e.To)}"));
         }
         return findings;
     }

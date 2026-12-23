@@ -282,8 +282,8 @@ public class MultiRootTests
         t.Write(t.Auth, "0002-two.md", "Two");
         t.Write(t.Billing, "0002-two.md", "Two");
         t.Authoring.LinkAdrs("auth/0002", "auth/0001", bidirectional: false, previewOnly: false);
-        // billing has the inverse shape only by id coincidence: auth 1 -> 2 absent, billing untouched
-        var o = new AdrOptions(t.Billing, Path.GetDirectoryName(t.Billing)!) { Roots = [new("billing", t.Billing), new("auth", t.Auth)] };
+        // billing's 0001/0002 (unlinked) must not mask or duplicate auth's one-sided 2 -> 1
+        var o = new AdrOptions(t.Billing, Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(t.Billing)!)!)!) { Roots = [new("billing", t.Billing), new("auth", t.Auth)] };
         var linter = new AdrLinter(t.Repo, new AdrValidationService(), new AdrGraphService(), new FileSystemCodeLinkProvider(), o);
         var f = Assert.Single(linter.Lint(), x => x.Check == "one-sided-link");
         Assert.Contains("auth", f.File);
@@ -315,4 +315,3 @@ public class MultiRootTests
         Assert.Throws<McpException>(() => t.Utility.RenderIndex(scope: "nope"));
     }
 }
-
