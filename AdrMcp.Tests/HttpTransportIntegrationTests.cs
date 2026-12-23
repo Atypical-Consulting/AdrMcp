@@ -102,6 +102,7 @@ public class HttpTransportIntegrationTests
         var names = (await client.ListToolsAsync()).Select(t => t.Name).ToHashSet();
         Assert.Contains("create_adr", names);
         Assert.Contains("list_adrs", names);
+        Assert.NotEmpty(await client.ListResourcesAsync());
     }
 
     [Fact]

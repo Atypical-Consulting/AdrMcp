@@ -42,17 +42,7 @@ public sealed class UtilityTools
 
     private static FileChange RenderOne(IReadOnlyList<Adr> all, string root, bool commit)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("# Architectural Decision Records");
-        sb.AppendLine();
-        sb.AppendLine("| ID | Title | Status | Date |");
-        sb.AppendLine("| --- | --- | --- | --- |");
-        foreach (var a in all.OrderBy(a => a.Id))
-        {
-            var date = a.Date == default ? "" : a.Date.ToString("yyyy-MM-dd");
-            sb.AppendLine($"| {a.Id:D4} | [{a.Title}]({a.FileName}) | {EnumMap.ToWire(a.Status)} | {date} |");
-        }
-        var proposed = sb.ToString().Replace("\r\n", "\n").TrimEnd() + "\n";
+        var proposed = AdrIndexMarkdown.Render(all, local: true);
 
         var path = Path.Combine(root, "README.md");
         var current = File.Exists(path) ? File.ReadAllText(path) : "";

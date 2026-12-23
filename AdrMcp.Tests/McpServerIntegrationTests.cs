@@ -46,6 +46,39 @@ public class McpServerIntegrationTests
     }
 
     [Fact]
+    public async Task Resources_are_listed_and_readable_over_stdio()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "adrmcp-it", Guid.NewGuid().ToString("N"));
+        await using var client = await ConnectAsync(root);
+        await client.CallToolAsync("create_adr", new Dictionary<string, object?>
+        {
+            ["title"] = "Use PostgreSQL for persistence",
+            ["context"] = "c", ["decision"] = "d", ["consequences"] = "e",
+            ["previewOnly"] = false
+        });
+
+        var templates = await client.ListResourceTemplatesAsync();
+        Assert.Contains(templates, t => t.UriTemplate == "adr://records/{id}");
+        var resources = await client.ListResourcesAsync();
+        Assert.Contains(resources, r => r.Uri == "adr://index");
+        Assert.Contains(resources, r => r.Uri == "adr://graph");
+
+        var rec = await client.ReadResourceAsync("adr://records/1");
+        var text = Assert.IsType<ModelContextProtocol.Protocol.TextResourceContents>(rec.Contents[0]);
+        Assert.Equal("text/markdown", text.MimeType);
+        Assert.Contains("Use PostgreSQL for persistence", text.Text);
+
+        var graph = await client.ReadResourceAsync("adr://graph");
+        var g = Assert.IsType<ModelContextProtocol.Protocol.TextResourceContents>(graph.Contents[0]);
+        using (var doc = JsonDocument.Parse(g.Text))
+            Assert.Equal(1, doc.RootElement.GetProperty("nodes").GetArrayLength());
+
+        var err = await Assert.ThrowsAnyAsync<ModelContextProtocol.McpException>(async () => await client.ReadResourceAsync("adr://records/999"));
+        Assert.Contains("999", err.Message);
+        Assert.NotEmpty(await client.ListResourcesAsync());
+    }
+
+    [Fact]
     public async Task Full_workflow_create_list_validate_over_stdio()
     {
         var root = Path.Combine(Path.GetTempPath(), "adrmcp-it", Guid.NewGuid().ToString("N"));

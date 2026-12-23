@@ -67,6 +67,7 @@ ADRs into live tools your AI agent can use: search, author, validate, link, and 
 - **Read & search ADRs** — `list_adrs`, `get_adr`, `search_adrs` (lexical or semantic), and `get_adr_index` for the full decision timeline.
 - **Author from a template** — `create_adr` drafts MADR-, Nygard- or Y-statement-format ADRs; `update_adr` replaces or appends a single section.
 - **Lifecycle-aware transitions** — `set_status` enforces the ADR lifecycle; `supersede_adr` creates the replacement and marks/links the old one superseded in a single call.
+- **MCP resources** — ADRs, the index and the graph are also readable as `adr://` resources.
 - **Relationship graph & staleness detection** — `find_related_adrs` / `get_adr_graph` expose links and supersession chains; `find_stale_adrs` flags ADRs whose `code_refs` no longer resolve in the codebase.
 - **Conflict & coverage analysis** — `detect_conflicts` surfaces contradictory accepted decisions; `coverage_report` highlights ADR coverage gaps by architectural area.
 - **Preview-by-default writes** — every mutating tool defaults to `previewOnly: true` and returns a unified diff before anything touches disk.
@@ -156,6 +157,17 @@ upgraded to frontmatter on the first write (preview first, same path, body prese
 
 **Writes are preview-by-default.** Every mutating tool takes `previewOnly` (default `true`) and
 returns a unified diff of the intended change; pass `previewOnly=false` to write to disk.
+
+### Resources
+
+Read-only MCP resources, for clients that attach context (resource pickers) without calling a tool.
+
+| URI | MIME | Content |
+| --- | --- | --- |
+| `adr://records/{id}` | `text/markdown` | One ADR's Markdown, by id or slug |
+| `adr://records/{scope}/{id}` | `text/markdown` | Same, on multi-root servers (e.g. `adr://records/billing/0007`) |
+| `adr://index` | `text/markdown` | The decision index table `render_index` writes |
+| `adr://graph` | `application/json` | The relationship graph (as `get_adr_graph`) |
 
 ## Configuration
 

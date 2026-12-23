@@ -26,6 +26,8 @@ used by both transports.
   - `IntelligenceTools` — `detect_conflicts`, `find_stale_adrs`,
     `coverage_report`, `suggest_adr_from_change`
   - `UtilityTools` — `render_index`, `diff_adr`
+  - `AdrResources` — read-only MCP resources: `adr://records/{id}`, `adr://records/{scope}/{id}`,
+    `adr://index`, `adr://graph`
   Tool methods are annotated with `[McpServerTool]`; every parameter carries a
   `[Description]`.
 - **`AdrMcp/LintCommand.cs`** — `adr-mcp lint` CLI. `Program.cs` dispatches a leading `lint`
