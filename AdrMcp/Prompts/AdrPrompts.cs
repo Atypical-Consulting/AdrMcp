@@ -43,14 +43,17 @@ public static class AdrPrompts
     [Description("Structural and substantive review of an existing ADR against a rubric.")]
     public static string Review(
         [Description("ADR id, slug, or scope/id on multi-root servers (e.g. billing/0007) to review.")] string idOrSlug)
-        => Compose("adr-review", ("ADR to review", idOrSlug));
+        => Compose("adr-review", ("ADR to review", Required(idOrSlug)));
 
     [McpServerPrompt(Name = "adr-supersede")]
     [Description("Retire or replace a decision with the correct lifecycle move and bidirectional links.")]
     public static string Supersede(
         [Description("ADR id, slug, or scope/id on multi-root servers (e.g. billing/0007) being retired or replaced.")] string idOrSlug,
         [Description("Title of the replacing decision (optional).")] string? newTitle = null)
-        => Compose("adr-supersede", ("ADR to retire", idOrSlug), ("Replacement title", newTitle));
+        => Compose("adr-supersede", ("ADR to retire", Required(idOrSlug)), ("Replacement title", newTitle));
+
+    private static string Required(string value)
+        => string.IsNullOrWhiteSpace(value) ? throw new ArgumentException("idOrSlug is required.", nameof(value)) : value;
 
     private static string Compose(string skill, params (string Label, string? Value)[] args)
     {

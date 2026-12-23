@@ -44,6 +44,10 @@ public class PromptTests
     }
 
     [Fact]
+    public void Blank_target_is_rejected()
+        => Assert.Throws<ArgumentException>(() => AdrPrompts.Review(" "));
+
+    [Fact]
     public void Author_without_arguments_is_the_bare_skill()
         => Assert.Equal(AdrPrompts.SkillBody("adr-author"), AdrPrompts.Author());
 
