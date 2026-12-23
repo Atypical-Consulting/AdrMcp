@@ -70,6 +70,7 @@ ADRs into live tools your AI agent can use: search, author, validate, link, and 
 - **Relationship graph & staleness detection** — `find_related_adrs` / `get_adr_graph` expose links and supersession chains; `find_stale_adrs` flags ADRs whose `code_refs` no longer resolve in the codebase.
 - **Conflict & coverage analysis** — `detect_conflicts` surfaces contradictory accepted decisions; `coverage_report` highlights ADR coverage gaps by architectural area.
 - **Preview-by-default writes** — every mutating tool defaults to `previewOnly: true` and returns a unified diff before anything touches disk.
+- **Stdio or HTTP** — stdio by default; opt in to MCP Streamable HTTP with `--transport http` (loopback by default, optional bearer token).
 - **Ships as a dotnet tool, NuGet package, and Docker image**, plus three bundled Claude Code skills (`adr-author`, `adr-review`, `adr-supersede`) for the judgment layer on top of the raw tools.
 
 ## The problem
@@ -165,6 +166,9 @@ Resolved in order: CLI arg → env var → default.
 | --- | --- | --- | --- |
 | ADR root | `--adr-root <path>` (repeatable; `name=path`) | `ADR_ROOT` (list separated by `:` on Unix, `;` on Windows) | `<repo>/docs/adr` |
 | Repo root (for `code_refs`) | `--repo-root <path>` | `ADR_REPO_ROOT` | current directory |
+| Transport | `--transport stdio\|http` | `ADR_TRANSPORT` | `stdio` |
+| HTTP listen URL | `--http-url <url>` | `ADR_HTTP_URL` | `http://127.0.0.1:3001` |
+| HTTP bearer token | `--http-token <secret>` | `ADR_HTTP_TOKEN` | none (no auth) |
 
 ### Multiple ADR roots (monorepos)
 
@@ -251,11 +255,43 @@ The default (latest) `version` only works from the first published AdrMcp releas
 }
 ```
 
+### HTTP transport
+
+```bash
+adr-mcp --transport http --http-token "$ADR_HTTP_TOKEN"   # serves http://127.0.0.1:3001/mcp
+```
+
+Client config (e.g. Claude Code `--transport http`, VS Code):
+
+```json
+{
+  "mcpServers": {
+    "adr": {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+**Security.** The server binds loopback by default; binding elsewhere without a token logs a
+warning. Set `--http-token` before listening beyond localhost: write tools stay preview-by-default,
+but anyone holding the token can pass `previewOnly=false`. There is no TLS; terminate it in a
+reverse proxy.
+
 ### Docker
 
 ```bash
 docker build -t adr-mcp .
 docker run --rm -i -v "$PWD:/workspace" adr-mcp --adr-root /workspace/docs/adr
+```
+
+HTTP mode (publish on loopback only):
+
+```bash
+docker run --rm -p 127.0.0.1:3001:3001 -v "$PWD:/workspace" \
+  -e ADR_TRANSPORT=http -e ADR_HTTP_URL=http://0.0.0.0:3001 -e ADR_HTTP_TOKEN=change-me adr-mcp
 ```
 
 ## Usage
@@ -330,7 +366,9 @@ AdrMcp/
 ├── Services/     repository, templates, validation, graph, search, embeddings, code-links
 ├── Tools/        Navigation / Authoring / Intelligence / Utility MCP tools
 ├── Models/       Adr, AdrStatus, AdrLink, CodeRef, response DTOs
-└── Program.cs    DI wiring + stdio MCP host
+├── ServerSetup.cs  shared DI (AddAdrMcp)
+├── HttpHost.cs   Streamable HTTP host (--transport http)
+└── Program.cs    entry point: stdio MCP host / lint / HTTP
 ```
 
 ---
