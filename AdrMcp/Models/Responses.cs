@@ -20,7 +20,8 @@ public sealed record AdrDetail(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Scope = null);
 
 /// <summary>One decision-log / timeline entry.</summary>
-public sealed record IndexEntry(int Id, string Title, string Status, string? Date);
+public sealed record IndexEntry(int Id, string Title, string Status, string? Date,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Scope = null);
 
 /// <summary>A single proposed or applied change to a file on disk.</summary>
 public sealed record FileChange(string Path, string Action, string Diff);
@@ -29,7 +30,8 @@ public sealed record FileChange(string Path, string Action, string Diff);
 public sealed record MutationResult(bool Committed, string Message, IReadOnlyList<FileChange> Changes);
 
 /// <summary>An ADR whose code references no longer resolve.</summary>
-public sealed record StaleAdr(int Id, string Title, IReadOnlyList<CodeRef> BrokenRefs);
+public sealed record StaleAdr(int Id, string Title, IReadOnlyList<CodeRef> BrokenRefs,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Scope = null);
 
 /// <summary>Coverage of an architectural area (mapped to an ADR tag).</summary>
 public sealed record CoverageArea(string Area, int AdrCount, IReadOnlyList<int> AdrIds);

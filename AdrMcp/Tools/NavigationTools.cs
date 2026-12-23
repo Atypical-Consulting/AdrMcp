@@ -76,26 +76,30 @@ public sealed class NavigationTools
     public IReadOnlyList<SearchHit> SearchAdrs(
         [Description("The search query.")] string query,
         [Description("Use semantic (term-vector) ranking instead of lexical term matching.")] bool semantic = false,
-        [Description("Maximum number of hits to return.")] int topK = 10)
-        => _search.Search(query, semantic, topK, _repo.LoadAll());
+        [Description("Maximum number of hits to return.")] int topK = 10,
+        [Description("Only ADRs in this scope (multi-root servers).")] string? scope = null)
+        => _search.Search(query, semantic, topK, _repo.LoadAll(scope));
 
     [McpServerTool(Name = "get_adr_index", ReadOnly = true, Idempotent = true)]
     [Description("Return the decision log: every ADR as a chronological/id-ordered timeline entry.")]
-    public IReadOnlyList<IndexEntry> GetAdrIndex()
-        => _repo.LoadAll()
-            .OrderBy(a => a.Date == default ? DateOnly.MaxValue : a.Date).ThenBy(a => a.Id)
-            .Select(a => new IndexEntry(a.Id, a.Title, EnumMap.ToWire(a.Status), a.Date == default ? null : a.Date.ToString("yyyy-MM-dd")))
+    public IReadOnlyList<IndexEntry> GetAdrIndex(
+        [Description("Only ADRs in this scope (multi-root servers).")] string? scope = null)
+        => _repo.LoadAll(scope)
+            .OrderBy(a => a.Date == default ? DateOnly.MaxValue : a.Date).ThenBy(a => a.Id).ThenBy(a => a.Scope, StringComparer.Ordinal)
+            .Select(a => new IndexEntry(a.Id, a.Title, EnumMap.ToWire(a.Status), a.Date == default ? null : a.Date.ToString("yyyy-MM-dd"), a.Scope))
             .ToList();
 
     [McpServerTool(Name = "find_related_adrs", ReadOnly = true, Idempotent = true)]
     [Description("Find ADRs related to a given ADR: incoming/outgoing links plus its supersession chain.")]
-    public RelatedAdrs FindRelatedAdrs([Description("ADR id or slug.")] string idOrSlug)
+    public RelatedAdrs FindRelatedAdrs([Description("ADR id, slug, or scope/id on multi-root servers (e.g. billing/0007).")] string idOrSlug)
     {
         var adr = _repo.Find(idOrSlug) ?? throw new McpException($"ADR '{idOrSlug}' not found.");
-        return _graph.Related(adr.Id, _repo.LoadAll());
+        return _graph.Related(adr.Id, _repo.LoadAll(adr.Scope));
     }
 
     [McpServerTool(Name = "get_adr_graph", ReadOnly = true, Idempotent = true)]
     [Description("Return the full ADR relationship graph (nodes + typed edges).")]
-    public AdrGraph GetAdrGraph() => _graph.Build(_repo.LoadAll());
+    public AdrGraph GetAdrGraph(
+        [Description("Only ADRs in this scope (multi-root servers).")] string? scope = null)
+        => _graph.Build(_repo.LoadAll(scope));
 }
