@@ -6,15 +6,17 @@ Guidance for Claude Code (and other agents) working in this repository.
 
 AdrMcp is an **MCP server for Architectural Decision Records (ADRs)**. It lets
 an agent navigate, author, validate, link, and analyze decision records stored
-as Markdown files on disk. It targets **.NET 11**, communicates over the
-**stdio** transport using the **ModelContextProtocol** SDK, and exposes 18
+as Markdown files on disk. It targets **.NET 11**, communicates over
+**stdio** by default (Streamable HTTP opt-in via `--transport http`) using the **ModelContextProtocol** SDK, and exposes 18
 tools. All mutating tools are **preview-by-default**.
 
 ## Architecture
 
 The code is layered: **Tools → Services → Models / Interfaces**, wired together
-with dependency injection in `AdrMcp/Program.cs`, which builds and runs the
-stdio MCP host.
+with dependency injection in `AdrMcp/Program.cs`, which resolves options and runs the
+stdio MCP host (or `HttpHost.RunAsync` for `--transport http`). Shared registrations
+(options, services, tools — and any prompts/resources) live in `ServerSetup.AddAdrMcp`,
+used by both transports.
 
 - **`AdrMcp/Tools/`** — MCP tool surface, grouped by concern:
   - `NavigationTools` — `list_adrs`, `get_adr`, `search_adrs`, `get_adr_index`,
