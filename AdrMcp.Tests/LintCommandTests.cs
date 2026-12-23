@@ -106,6 +106,18 @@ public class LintCommandTests
     }
 
     [Fact]
+    public void Duplicate_ids_are_reported_not_thrown()
+    {
+        using var env = new TestEnv();
+        env.Create("One");
+        var path = Directory.GetFiles(env.Root, "*.md").Single();
+        File.Copy(path, Path.Combine(env.Root, "0001-copy.md"));
+        var r = Run(env);
+        Assert.Equal(1, r.Code);
+        Assert.Contains("[validate]", r.Out);
+    }
+
+    [Fact]
     public void Github_format_escapes_message_and_properties()
     {
         var f = new LintFinding(1, "a:b,c.md", ValidationSeverity.Error, "x", "50%\nnext");
@@ -122,6 +134,8 @@ public class LintCommandTests
         Assert.Equal(2, r.Code);
         Assert.Equal("", r.Out);
         Assert.StartsWith("adr-mcp lint:", r.Err);
+
+        Assert.Equal(2, Run(env, "--format").Code); // no value is unknown
 
         var missing = new AdrOptions(Path.Combine(env.RepoRoot, "nope"), env.RepoRoot);
         var linter = new AdrLinter(env.Repo, env.Validator, env.Graph, env.CodeLinks, missing);

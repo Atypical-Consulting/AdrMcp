@@ -11,7 +11,7 @@ public sealed class AdrLinter(
     public IReadOnlyList<LintFinding> Lint()
     {
         var all = repo.LoadAll();
-        var byId = all.ToDictionary(a => a.Id);
+        var byId = all.GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.First()); // duplicate ids are reported by `validate`
         var findings = new List<LintFinding>();
 
         string FileOf(Adr a) => Path.GetRelativePath(options.RepoRoot, repo.PathFor(a)).Replace('\\', '/');

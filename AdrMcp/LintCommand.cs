@@ -8,7 +8,8 @@ public static class LintCommand
 {
     public static int Run(AdrLinter linter, AdrOptions options, string[] args, TextWriter stdout, TextWriter stderr)
     {
-        string format = AdrOptions.ArgValue(args, "--format") ?? "text";
+        string format = AdrOptions.ArgValue(args, "--format")
+                        ?? (args.Contains("--format", StringComparer.OrdinalIgnoreCase) ? "" : "text");
         if (!Directory.Exists(options.Root))
         {
             stderr.WriteLine($"adr-mcp lint: ADR root not found: {options.Root}");
