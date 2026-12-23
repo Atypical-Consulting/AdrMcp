@@ -233,4 +233,33 @@ public class Log4brainsParsingTests
         var a = env.Repo.Find("20240115-a")!;
         Assert.Contains(a.Links, l => l.TargetId == env.Repo.Find("20240201-b")!.Id);
     }
+
+    [Fact]
+    public void Ids_stay_stable_after_upgrading_a_middle_date_prefixed_file()
+    {
+        using var env = new TestEnv();
+        Write(env, "20240101-a.md", Log4brainsAdr);
+        Write(env, "20240201-b.md", Log4brainsAdr);
+        Write(env, "20240301-c.md", Log4brainsAdr);
+        Assert.Equal([1, 2, 3], new[] { "20240101-a", "20240201-b", "20240301-c" }.Select(n => env.Repo.Find(n)!.Id));
+
+        env.Authoring.SetStatus("20240201-b", "deprecated", previewOnly: false);
+        env.Authoring.LinkAdrs("2", "1", "relates-to", bidirectional: false, previewOnly: false);
+
+        Assert.Equal([1, 2, 3], new[] { "20240101-a", "20240201-b", "20240301-c" }.Select(n => env.Repo.Find(n)!.Id));
+        Assert.Contains(env.Repo.Find("2")!.Links, l => l.TargetId == 1);
+    }
+
+    [Fact]
+    public void Date_prefixed_files_are_numbered_after_the_plain_ones()
+    {
+        using var env = new TestEnv();
+        Write(env, "0001-x.md", "# X\n\n## Status\n\nAccepted\n");
+        Write(env, "20240101-a.md", Log4brainsAdr);
+        Write(env, "20240201-b.md", Log4brainsAdr);
+
+        Assert.Equal(2, env.Repo.Find("20240101-a")!.Id);
+        Assert.Equal(3, env.Repo.Find("20240201-b")!.Id);
+        Assert.Equal(1, env.Repo.Find("1")!.Id);
+    }
 }

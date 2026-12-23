@@ -103,11 +103,16 @@ public sealed class AdrRepositoryService : IAdrRepository
         }
 
         // Date-prefixed files (log4brains) carry no usable number: number them after the highest
-        // real id, in file-name order (== date order), so ids are unique and NextId() stays small.
-        var next = adrs.Count == 0 ? 1 : adrs.Max(a => a.Id) + 1;
-        foreach (var adr in adrs.Where(a => a.Id == 0 && a.FileNameOverride is not null)
-                     .OrderBy(a => a.FileNameOverride, StringComparer.Ordinal))
+        // non-date-prefixed id, in file-name order (== date order). Positional, so ids stay stable once
+        // a write pins one in frontmatter: pinned files keep theirs, the rest skip pinned ids.
+        var dated = adrs.Where(a => a.FileNameOverride is not null).OrderBy(a => a.FileNameOverride, StringComparer.Ordinal).ToList();
+        var pinned = dated.Where(a => a.Id != 0).Select(a => a.Id).ToHashSet();
+        var next = adrs.Where(a => a.FileNameOverride is null).Select(a => a.Id).DefaultIfEmpty(0).Max() + 1;
+        foreach (var adr in dated.Where(a => a.Id == 0))
+        {
+            while (pinned.Contains(next)) next++;
             adr.Id = next++;
+        }
 
         // Legacy "Superseded by [20240120-slug]" notes record the raw date as the target: point it at
         // the date-prefixed file's assigned id when exactly one file carries that date.
