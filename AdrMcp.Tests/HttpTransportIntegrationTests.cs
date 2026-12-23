@@ -103,6 +103,7 @@ public class HttpTransportIntegrationTests
         Assert.Contains("create_adr", names);
         Assert.Contains("list_adrs", names);
         Assert.NotEmpty(await client.ListResourcesAsync());
+        Assert.Contains("adr-review", (await client.ListPromptsAsync()).Select(p => p.Name));
     }
 
     [Fact]
