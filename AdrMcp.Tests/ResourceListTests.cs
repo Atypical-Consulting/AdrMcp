@@ -19,7 +19,14 @@ public class ResourceListTests
         Assert.Equal("Use PostgreSQL", list[0].Title);
         Assert.Equal("text/markdown", list[0].MimeType);
         Assert.Contains("proposed", list[0].Description);
-        Assert.Contains(DateTime.Today.Year.ToString(), list[0].Description);
+        Assert.Matches(@", \d{4}-\d{2}-\d{2}$", list[0].Description);
+    }
+
+    [Fact]
+    public void Empty_root_lists_nothing()
+    {
+        using var env = new TestEnv();
+        Assert.Empty(AdrResourceCatalog.List(env.Repo));
     }
 
     [Fact]
