@@ -63,8 +63,9 @@ ADRs into live tools your AI agent can use: search, author, validate, link, and 
 
 ## Features
 
+- **CI lint** — `adr-mcp lint` validates every ADR, its links and `code_refs` without an MCP client; `--format text|json|github`, non-zero exit on errors.
 - **Read & search ADRs** — `list_adrs`, `get_adr`, `search_adrs` (lexical or semantic), and `get_adr_index` for the full decision timeline.
-- **Author from a template** — `create_adr` drafts MADR- or Nygard-format ADRs; `update_adr` replaces or appends a single section.
+- **Author from a template** — `create_adr` drafts MADR-, Nygard- or Y-statement-format ADRs; `update_adr` replaces or appends a single section.
 - **Lifecycle-aware transitions** — `set_status` enforces the ADR lifecycle; `supersede_adr` creates the replacement and marks/links the old one superseded in a single call.
 - **Relationship graph & staleness detection** — `find_related_adrs` / `get_adr_graph` expose links and supersession chains; `find_stale_adrs` flags ADRs whose `code_refs` no longer resolve in the codebase.
 - **Conflict & coverage analysis** — `detect_conflicts` surfaces contradictory accepted decisions; `coverage_report` highlights ADR coverage gaps by architectural area.
@@ -123,6 +124,12 @@ code_refs:
 
 Everything is git-native, human-readable, and diff-able — no database.
 
+### Importing existing corpora
+
+Existing adr-tools/Nygard files and log4brains files (metadata in `- Status:` / `- Date:` /
+`- Deciders:` / `- Tags:` bullets under the title) are readable without conversion. They are
+upgraded to frontmatter on the first write (preview first, same path, body preserved).
+
 ## Tools
 
 | Tool | Kind | Description |
@@ -133,7 +140,7 @@ Everything is git-native, human-readable, and diff-able — no database.
 | `get_adr_index` | read | The decision log / timeline |
 | `find_related_adrs` | read | Incoming/outgoing links + supersession chain |
 | `get_adr_graph` | read | Full relationship graph (nodes + typed edges) |
-| `create_adr` | write | Create an ADR from a template (`madr` or `nygard`); `scope` on multi-root servers |
+| `create_adr` | write | Create an ADR from a template (`madr`, `nygard` or `y-statement`); `scope` on multi-root servers |
 | `update_adr` | write | Replace/append a single `##` section |
 | `set_status` | write | Transition status (enforces the lifecycle) |
 | `supersede_adr` | write | Create replacement + mark old superseded + link, in one call |
@@ -189,6 +196,24 @@ dotnet run --project AdrMcp -- --adr-root ./docs/adr
 dotnet tool install -g AdrMcp
 adr-mcp --adr-root ./docs/adr
 ```
+
+### Lint (CI)
+
+```bash
+adr-mcp lint [--adr-root <path>] [--repo-root <path>] [--format text|json|github]
+```
+
+Runs every ADR check without starting the MCP server; with no subcommand `adr-mcp` serves MCP as before.
+
+| Check | Finds | Severity |
+| --- | --- | --- |
+| `validate` | missing sections/title/date, duplicate ids, dangling links, superseded without `superseded-by` | as reported by the validator |
+| `one-sided-link` | a link with no inverse link on its target | warning |
+| `stale-code-ref` | a `code_refs` entry (non-rejected ADR) that no longer resolves | error |
+
+Formats: `text` (default), `json` (`errors`, `warnings`, `findings`), `github` (workflow-command annotations for Actions).
+
+Exit codes: `0` no errors, `1` at least one error finding, `2` unknown `--format` or ADR root not found.
 
 ### MCP client config
 
@@ -305,7 +330,7 @@ AdrMcp/
 
 - [ ] Real embedding-backed semantic search for `search_adrs` / `detect_conflicts` (beyond term-vector similarity)
 - [ ] Roslyn-based `ICodeLinkProvider` for deep C# symbol resolution in `find_stale_adrs`
-- [ ] Additional ADR templates beyond MADR/Nygard (e.g. Y-statements)
+- [x] Additional ADR templates beyond MADR/Nygard (e.g. Y-statements)
 - [ ] Editor extension (VS Code / JetBrains) to browse and visualize the decision graph
 - [ ] Broaden the CI coverage gate and publish to additional package registries
 

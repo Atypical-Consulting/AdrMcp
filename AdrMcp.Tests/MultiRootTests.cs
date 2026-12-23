@@ -125,6 +125,17 @@ public class MultiRootTests
     }
 
     [Fact]
+    public void Lint_and_graph_do_not_crash_on_duplicate_ids_across_scopes()
+    {
+        using var t = Seeded();
+        var o = new AdrOptions(t.Billing, Path.GetDirectoryName(t.Billing)!) { Roots = [new("billing", t.Billing), new("auth", t.Auth)] };
+        var graph = new AdrGraphService();
+        var linter = new AdrLinter(t.Repo, new AdrValidationService(), graph, new FileSystemCodeLinkProvider(), o);
+        linter.Lint();
+        graph.Related(1, t.Repo.LoadAll());
+    }
+
+    [Fact]
     public void Validation_treats_same_id_in_different_scopes_as_distinct()
     {
         using var t = Seeded();

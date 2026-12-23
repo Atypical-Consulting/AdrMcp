@@ -40,7 +40,7 @@ public sealed class AdrGraphService : IAdrGraphService
     /// <summary>Follows 'superseded-by' links forward, so the caller can find the current decision.</summary>
     private static IReadOnlyList<int> SupersessionChain(int id, IReadOnlyList<Adr> all)
     {
-        var byId = all.ToDictionary(a => a.Id);
+        var byId = all.GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.First()); // duplicate ids across scopes
         var chain = new List<int>();
         var seen = new HashSet<int> { id };
         var current = id;

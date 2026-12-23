@@ -86,7 +86,7 @@ public sealed record AdrOptions(string Root, string RepoRoot)
         return values;
     }
 
-    private static string? ArgValue(string[] args, string name)
+    internal static string? ArgValue(string[] args, string name)
     {
         for (int i = 0; i < args.Length - 1; i++)
             if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase))

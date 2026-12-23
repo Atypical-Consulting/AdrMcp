@@ -43,7 +43,7 @@
     { "name": "get_adr_index", "description": "The decision log: every ADR as a timeline entry." },
     { "name": "find_related_adrs", "description": "Incoming/outgoing links and the supersession chain for an ADR." },
     { "name": "get_adr_graph", "description": "The full ADR relationship graph (nodes and typed edges)." },
-    { "name": "create_adr", "description": "Create an ADR from a MADR or Nygard template; preview-only by default." },
+    { "name": "create_adr", "description": "Create an ADR from a MADR, Nygard or Y-statement template; preview-only by default." },
     { "name": "update_adr", "description": "Replace or append a single section of an ADR; preview-only by default." },
     { "name": "set_status", "description": "Transition an ADR's status, enforcing the lifecycle." },
     { "name": "supersede_adr", "description": "Create a replacement ADR, mark the old one superseded, and link both — in one call." },

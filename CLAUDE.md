@@ -26,7 +26,10 @@ stdio MCP host.
   - `UtilityTools` — `render_index`, `diff_adr`
   Tool methods are annotated with `[McpServerTool]`; every parameter carries a
   `[Description]`.
-- **`AdrMcp/Services/`** — business logic: `AdrRepositoryService`,
+- **`AdrMcp/LintCommand.cs`** — `adr-mcp lint` CLI. `Program.cs` dispatches a leading `lint`
+  arg to it (no MCP host), backed by `Services/AdrLinter` + `LintFormatter`; the stdio MCP
+  server stays the default when there is no subcommand.
+- **`AdrMcp/Services/`** — business logic: `AdrLinter`, `AdrRepositoryService`,
   `AdrValidationService`, `AdrGraphService`, `AdrTemplateService`,
   `AdrLifecycle`, `SearchService`, `FileSystemCodeLinkProvider`,
   `LexicalEmbeddingProvider`, plus helpers (`DiffUtil`, `MarkdownSections`,
@@ -40,7 +43,7 @@ stdio MCP host.
 
 ADRs are Markdown files under **`docs/adr/`**, one file per decision, numbered
 and slugged (e.g. `0000-record-architecture-decisions.md`). The default
-authoring format is **MADR 4.0**; a **Nygard** template is also supported. An
+authoring format is **MADR 4.0**; a **Nygard** and a **Y-statement** template are also supported. An
 index can be regenerated with `render_index`.
 
 **Scopes.** Several roots can be served at once (repeated `--adr-root`, or an
@@ -59,6 +62,11 @@ which also records the structured supersession link). The first mutating tool
 call against such a file upgrades it to the frontmatter format on save, since
 writes are preview-by-default and the added frontmatter is a visible diff
 before it's applied.
+
+log4brains-style files (metadata in `- Status:` / `- Date:` / `- Deciders:` /
+`- Tags:` bullets under the title, `YYYYMMDD-slug.md` names) are read the same
+way, the filename date backing a missing `Date` bullet, and are upgraded to
+frontmatter on the first write.
 
 ## Conventions
 
