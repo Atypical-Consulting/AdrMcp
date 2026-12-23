@@ -34,6 +34,7 @@ public sealed class AuthoringTools
         [Description("Preview only (default true). Set false to write to disk.")] bool previewOnly = true,
         [Description("Scope (ADR root name) to create the ADR in; required on multi-root servers.")] string? scope = null)
     {
+        scope = _repo.Scopes.FirstOrDefault(s => string.Equals(s, scope, StringComparison.OrdinalIgnoreCase)) ?? scope;
         var kind = ParseTemplate(template);
         var draft = new AdrDraft(title, context, decision, consequences, options);
         var adr = new Adr

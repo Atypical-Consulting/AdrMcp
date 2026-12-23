@@ -148,6 +148,9 @@ public class MultiRootTests
         t.Authoring.CreateAdr("New", previewOnly: false, scope: "auth");
         Assert.True(File.Exists(Path.Combine(t.Auth, "0002-new.md")));
         Assert.Throws<McpException>(() => t.Authoring.CreateAdr("New"));
+        Assert.Equal("auth", t.Authoring.CreateAdr("Cased", previewOnly: false, scope: "AUTH").Changes.Count == 1
+            ? t.Repo.LoadAll("auth").Single(a => a.Title == "Cased").Scope : null);
+        Assert.Throws<McpException>(() => t.Navigation.ListAdrs(scope: "nope"));
     }
 
     [Fact]
