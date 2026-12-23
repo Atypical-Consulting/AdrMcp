@@ -28,7 +28,8 @@ public class SiteContentTests
 
     private static string Page() => RawPage.Value;
 
-    private static string PageText() => WebUtility.HtmlDecode(Page());
+    // Tags stripped, entities decoded: what a visitor reads, so highlighting spans never split a token.
+    private static string PageText() => WebUtility.HtmlDecode(Regex.Replace(Page(), "<[^>]+>", ""));
 
     private static IEnumerable<MethodInfo> McpMethods() =>
         typeof(AdrOptions).Assembly.GetTypes()
@@ -112,5 +113,31 @@ public class SiteContentTests
     {
         Assert.Contains("id=\"protocol\"", Page());
         AllPresent("transport tokens", ["--transport http", "/mcp", "--http-token", "ADR_TRANSPORT", "resources/list"], PageText());
+    }
+
+    [Fact]
+    public void Feature_sections_and_tokens_are_present()
+    {
+        string[] sections = ["what", "tools", "protocol", "formats", "code-links", "monorepo", "lifecycle", "skills", "lint", "dogfood", "quickstart"];
+        AllPresent("section ids", sections.Select(id => $"id=\"{id}\""), Page());
+        AllPresent("feature tokens",
+            ["y-statement", "log4brains", "--code-link-provider roslyn", "ADR_CODE_LINK_PROVIDER", "adr-mcp lint", "--format github",
+             "uses: Atypical-Consulting/AdrMcp@", "billing/0007", "--adr-root"], PageText());
+    }
+
+    [Fact]
+    public void Own_adrs_are_linked_and_exist()
+    {
+        const string Blob = "https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/";
+        var adrDir = Path.Combine(Root, "docs", "adr");
+        var linked = Regex.Matches(Page(), Regex.Escape(Blob) + "([^\"#]+\\.md)").Select(m => m.Groups[1].Value).ToHashSet();
+        var onDisk = Directory.GetFiles(adrDir, "*.md").Select(Path.GetFileName).OfType<string>()
+            .Where(f => Regex.IsMatch(f, "^[0-9]{4}-")).ToList();
+
+        Assert.NotEmpty(onDisk);
+        var dangling = linked.Where(f => !File.Exists(Path.Combine(adrDir, f))).ToList();
+        Assert.True(dangling.Count == 0, $"page links ADR files that do not exist: {string.Join(", ", dangling)}");
+        AllPresent("ADR links", onDisk.Where(f => !linked.Contains(f)).Select(f => Blob + f), Page());
+        Assert.Contains("https://github.com/Atypical-Consulting/AdrMcp/tree/dev/docs/adr", Page());
     }
 }
