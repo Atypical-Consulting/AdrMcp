@@ -65,7 +65,7 @@ ADRs into live tools your AI agent can use: search, author, validate, link, and 
 
 - **CI lint** — `adr-mcp lint` validates every ADR, its links and `code_refs` without an MCP client; `--format text|json|github`, non-zero exit on errors.
 - **Read & search ADRs** — `list_adrs`, `get_adr`, `search_adrs` (lexical or semantic), and `get_adr_index` for the full decision timeline.
-- **Author from a template** — `create_adr` drafts MADR- or Nygard-format ADRs; `update_adr` replaces or appends a single section.
+- **Author from a template** — `create_adr` drafts MADR-, Nygard- or Y-statement-format ADRs; `update_adr` replaces or appends a single section.
 - **Lifecycle-aware transitions** — `set_status` enforces the ADR lifecycle; `supersede_adr` creates the replacement and marks/links the old one superseded in a single call.
 - **Relationship graph & staleness detection** — `find_related_adrs` / `get_adr_graph` expose links and supersession chains; `find_stale_adrs` flags ADRs whose `code_refs` no longer resolve in the codebase.
 - **Conflict & coverage analysis** — `detect_conflicts` surfaces contradictory accepted decisions; `coverage_report` highlights ADR coverage gaps by architectural area.
@@ -134,7 +134,7 @@ Everything is git-native, human-readable, and diff-able — no database.
 | `get_adr_index` | read | The decision log / timeline |
 | `find_related_adrs` | read | Incoming/outgoing links + supersession chain |
 | `get_adr_graph` | read | Full relationship graph (nodes + typed edges) |
-| `create_adr` | write | Create an ADR from a template (`madr` or `nygard`) |
+| `create_adr` | write | Create an ADR from a template (`madr`, `nygard` or `y-statement`) |
 | `update_adr` | write | Replace/append a single `##` section |
 | `set_status` | write | Transition status (enforces the lifecycle) |
 | `supersede_adr` | write | Create replacement + mark old superseded + link, in one call |
@@ -310,7 +310,7 @@ AdrMcp/
 
 - [ ] Real embedding-backed semantic search for `search_adrs` / `detect_conflicts` (beyond term-vector similarity)
 - [ ] Roslyn-based `ICodeLinkProvider` for deep C# symbol resolution in `find_stale_adrs`
-- [ ] Additional ADR templates beyond MADR/Nygard (e.g. Y-statements)
+- [x] Additional ADR templates beyond MADR/Nygard (e.g. Y-statements)
 - [ ] Editor extension (VS Code / JetBrains) to browse and visualize the decision graph
 - [ ] Broaden the CI coverage gate and publish to additional package registries
 
