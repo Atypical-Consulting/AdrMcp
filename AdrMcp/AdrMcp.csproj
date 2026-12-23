@@ -43,4 +43,12 @@
     <None Include="../.mcp/server.json" Pack="true" PackagePath=".mcp/server.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The Claude skills double as MCP prompts: embedded here, they stay the single source of the text.
+         Keep this list in step with .claude/skills/adr-*; PromptTests fails on drift. -->
+    <EmbeddedResource Include="../.claude/skills/adr-author/SKILL.md" LogicalName="skills/adr-author.md" />
+    <EmbeddedResource Include="../.claude/skills/adr-review/SKILL.md" LogicalName="skills/adr-review.md" />
+    <EmbeddedResource Include="../.claude/skills/adr-supersede/SKILL.md" LogicalName="skills/adr-supersede.md" />
+  </ItemGroup>
+
 </Project>

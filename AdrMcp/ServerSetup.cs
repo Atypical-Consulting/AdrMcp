@@ -23,7 +23,7 @@ public static class ServerSetup
         services.AddSingleton<ICodeLinkProvider, FileSystemCodeLinkProvider>();
         services.AddSingleton<AdrLinter>();
 
-        // Tools are discovered via [McpServerToolType] in this assembly.
-        return services.AddMcpServer().WithToolsFromAssembly();
+        // Tools and prompts are discovered via [McpServerToolType] / [McpServerPromptType] in this assembly.
+        return services.AddMcpServer().WithToolsFromAssembly().WithPromptsFromAssembly();
     }
 }

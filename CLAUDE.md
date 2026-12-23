@@ -18,6 +18,8 @@ stdio MCP host (or `HttpHost.RunAsync` for `--transport http`). Shared registrat
 (options, services, tools — and any prompts/resources) live in `ServerSetup.AddAdrMcp`,
 used by both transports.
 
+- **`AdrMcp/Prompts/`** — `AdrPrompts`: the three skills served as MCP prompts, embedded from
+  `.claude/skills/*/SKILL.md` (single source; `PromptTests` fails on drift).
 - **`AdrMcp/Tools/`** — MCP tool surface, grouped by concern:
   - `NavigationTools` — `list_adrs`, `get_adr`, `search_adrs`, `get_adr_index`,
     `find_related_adrs`, `get_adr_graph`
@@ -96,6 +98,9 @@ Three Claude skills live in `.claude/skills/`:
 - `adr-author` — guided authoring of a new decision record
 - `adr-review` — reviewing/critiquing an existing ADR
 - `adr-supersede` — driving the supersession lifecycle and bidirectional links
+
+Editing a `SKILL.md` changes the served MCP prompt too; a new `adr-*` skill needs a csproj
+`EmbeddedResource` and an `AdrPrompts` method.
 
 ## Build and test
 

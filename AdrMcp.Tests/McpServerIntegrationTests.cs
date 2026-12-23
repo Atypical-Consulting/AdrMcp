@@ -46,6 +46,27 @@ public class McpServerIntegrationTests
     }
 
     [Fact]
+    public async Task Prompts_are_listed_and_rendered_over_stdio()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "adrmcp-it", Guid.NewGuid().ToString("N"));
+        await using var client = await ConnectAsync(root);
+
+        var prompts = await client.ListPromptsAsync();
+        Assert.Equal(new[] { "adr-author", "adr-review", "adr-supersede" }, prompts.Select(p => p.Name).Order());
+        var review = prompts.Single(p => p.Name == "adr-review");
+        var arg = Assert.Single(review.ProtocolPrompt.Arguments!, a => a.Name == "idOrSlug");
+        Assert.True(arg.Required);
+
+        var result = await client.GetPromptAsync("adr-review", new Dictionary<string, object?> { ["idOrSlug"] = "billing/0007" });
+        var message = Assert.Single(result.Messages);
+        Assert.Equal(ModelContextProtocol.Protocol.Role.User, message.Role);
+        var text = ((ModelContextProtocol.Protocol.TextContentBlock)message.Content).Text;
+        Assert.Contains("# Reviewing an ADR", text);
+        Assert.Contains("billing/0007", text);
+        Assert.False(text.StartsWith("---", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Full_workflow_create_list_validate_over_stdio()
     {
         var root = Path.Combine(Path.GetTempPath(), "adrmcp-it", Guid.NewGuid().ToString("N"));
