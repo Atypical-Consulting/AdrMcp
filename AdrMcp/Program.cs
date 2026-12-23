@@ -31,11 +31,12 @@ if (args.Length > 0 && args[0] == "lint")
         lintHost.Services.GetRequiredService<AdrOptions>(), args[1..], Console.Out, Console.Error);
 }
 
-// MCP server over stdio; tools discovered via [McpServerToolType] in this assembly.
+// MCP server over stdio; tools/resources discovered via [McpServerToolType]/[McpServerResourceType] in this assembly.
 builder.Services
     .AddMcpServer()
     .WithStdioServerTransport()
-    .WithToolsFromAssembly();
+    .WithToolsFromAssembly()
+    .WithResourcesFromAssembly();
 
 await builder.Build().RunAsync();
 return 0;
