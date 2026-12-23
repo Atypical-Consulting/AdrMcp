@@ -144,16 +144,30 @@ public class LintCommandTests
         Assert.StartsWith("adr-mcp lint:", e.ToString());
     }
 
-    private static (int Code, string Out) RunProcess(TestEnv env)
+    private static (int Code, string Out) RunProcess(TestEnv env, params string[] extra)
     {
         var psi = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardInput = true };
-        foreach (var a in new[] { McpServerIntegrationTests.ServerDll(), "lint", "--adr-root", env.Root, "--repo-root", env.RepoRoot })
+        foreach (var a in new[] { McpServerIntegrationTests.ServerDll(), "lint", "--adr-root", env.Root, "--repo-root", env.RepoRoot }.Concat(extra))
             psi.ArgumentList.Add(a);
         using var p = Process.Start(psi)!;
         p.StandardInput.Close();
         var output = p.StandardOutput.ReadToEndAsync();
         if (!p.WaitForExit(60_000)) { p.Kill(true); Assert.Fail("lint process did not exit"); }
         return (p.ExitCode, output.Result);
+    }
+
+    [Fact]
+    public void Lint_honours_the_code_link_provider_option()
+    {
+        using var env = new TestEnv();
+        Directory.CreateDirectory(Path.Combine(env.RepoRoot, "src"));
+        File.WriteAllText(Path.Combine(env.RepoRoot, "src", "Svc.cs"), "namespace Demo; // Gone used to live here\npublic class Svc { public void Kept() {} }");
+        Edit(env, env.Create("Svc"), a => a.CodeRefs.Add(new CodeRef("src/Svc.cs", "Gone")));
+
+        Assert.Equal(0, RunProcess(env).Code);
+        var r = RunProcess(env, "--code-link-provider", "roslyn");
+        Assert.Equal(1, r.Code);
+        Assert.Contains("[stale-code-ref]", r.Out);
     }
 
     [Fact]

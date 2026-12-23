@@ -23,6 +23,9 @@ public sealed record AdrOptions(string Root, string RepoRoot)
     /// <summary>Optional bearer token required by the HTTP transport; null means no auth.</summary>
     public string? HttpToken { get; init; }
 
+    /// <summary>Code-link provider for <c>code_refs</c>: <c>filesystem</c> (default) or <c>roslyn</c> (C# declarations).</summary>
+    public string CodeLinkProvider { get; init; } = "filesystem";
+
     /// <summary>True when two or more roots are configured (ADRs then carry a scope).</summary>
     public bool IsMultiRoot => Roots.Count > 1;
 
@@ -31,7 +34,8 @@ public sealed record AdrOptions(string Root, string RepoRoot)
     /// path, repeatable), the <c>ADR_ROOT</c> env var (a <see cref="Path.PathSeparator"/> list),
     /// then <c>./docs/adr</c> under the current directory. Also reads <c>--transport</c>,
     /// <c>--http-url</c> and <c>--http-token</c> (a blank token counts as unset; env <c>ADR_TRANSPORT</c>, <c>ADR_HTTP_URL</c>,
-    /// <c>ADR_HTTP_TOKEN</c>); an unknown transport throws <see cref="ArgumentException"/>.
+    /// <c>ADR_HTTP_TOKEN</c>) and <c>--code-link-provider</c> (env <c>ADR_CODE_LINK_PROVIDER</c>);
+    /// an unknown transport or code-link provider throws <see cref="ArgumentException"/>.
     /// </summary>
     public static AdrOptions Resolve(string[] args) => Resolve(args, Environment.GetEnvironmentVariable);
 
@@ -74,10 +78,16 @@ public sealed record AdrOptions(string Root, string RepoRoot)
             else throw new ArgumentException($"Unknown transport '{transport}'; expected 'stdio' or 'http'.");
         }
 
+        string codeLinks = (ArgValue(args, "--code-link-provider") ?? getEnv("ADR_CODE_LINK_PROVIDER") ?? "filesystem")
+            .Trim().ToLowerInvariant();
+        if (codeLinks is not ("filesystem" or "roslyn"))
+            throw new ArgumentException($"Unknown code-link provider '{codeLinks}'. Valid values: filesystem, roslyn.");
+
         return new AdrOptions(roots[0].Path, Path.GetFullPath(repoRoot))
         {
             Roots = roots,
             Transport = transport,
+            CodeLinkProvider = codeLinks,
             HttpUrl = ArgValue(args, "--http-url") ?? getEnv("ADR_HTTP_URL") ?? "http://127.0.0.1:3001",
             HttpToken = NullIfBlank(ArgValue(args, "--http-token")) ?? NullIfBlank(getEnv("ADR_HTTP_TOKEN")),
         };

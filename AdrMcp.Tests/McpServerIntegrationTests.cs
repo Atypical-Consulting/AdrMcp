@@ -18,13 +18,13 @@ public class McpServerIntegrationTests
         return dll;
     }
 
-    private static async Task<McpClient> ConnectAsync(string adrRoot)
+    private static async Task<McpClient> ConnectAsync(string adrRoot, params string[] extraArgs)
     {
         var transport = new StdioClientTransport(new StdioClientTransportOptions
         {
             Name = "AdrMcp",
             Command = "dotnet",
-            Arguments = new[] { ServerDll(), "--adr-root", adrRoot }
+            Arguments = new[] { ServerDll(), "--adr-root", adrRoot }.Concat(extraArgs).ToArray()
         });
         return await McpClient.CreateAsync(transport);
     }
@@ -131,6 +131,23 @@ public class McpServerIntegrationTests
         var validateText = TextOf(validate);
         // The generated ADR is well-formed, so no validation error severity should be present.
         Assert.DoesNotContain("Error", validateText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Roslyn_provider_flags_comment_only_symbol_as_stale_over_stdio()
+    {
+        using var env = new TestEnv();
+        Directory.CreateDirectory(Path.Combine(env.RepoRoot, "src"));
+        File.WriteAllText(Path.Combine(env.RepoRoot, "src", "Svc.cs"), "namespace Demo; // Gone used to live here\npublic class Svc { public void Kept() {} }");
+        var adr = env.Repo.Find(env.Create("Svc decision").ToString())!;
+        adr.CodeRefs.Add(new AdrMcp.Models.CodeRef("src/Svc.cs", "Gone"));
+        env.Repo.Save(adr);
+
+        await using (var roslyn = await ConnectAsync(env.Root, "--repo-root", env.RepoRoot, "--code-link-provider", "roslyn"))
+            Assert.Contains("Svc decision", TextOf(await roslyn.CallToolAsync("find_stale_adrs", new Dictionary<string, object?>())));
+
+        await using var plain = await ConnectAsync(env.Root, "--repo-root", env.RepoRoot);
+        Assert.DoesNotContain("Svc decision", TextOf(await plain.CallToolAsync("find_stale_adrs", new Dictionary<string, object?>())));
     }
 
     private static string TextOf(ModelContextProtocol.Protocol.CallToolResult result) =>
