@@ -53,7 +53,14 @@ public sealed class IntelligenceTools
     [Description("Find ADR pairs that conflict: explicit conflicts-with links plus highly similar accepted decisions.")]
     public IReadOnlyList<ConflictReport> DetectConflicts(
         [Description("Only ADRs in this scope (multi-root servers).")] string? scope = null)
-        => _search.DetectConflicts(_repo.LoadAll(scope));
+    {
+        _repo.LoadAll(scope); // validates the scope name
+        var found = _search.DetectConflicts(_repo.LoadAll());
+        return scope is null
+            ? found
+            : found.Where(c => string.Equals(c.Scope, scope, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(c.OtherScope, scope, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
 
     [McpServerTool(Name = "find_stale_adrs", ReadOnly = true, Idempotent = true)]
     [Description("Find non-rejected ADRs whose code_refs no longer resolve against the repository (stale decisions).")]

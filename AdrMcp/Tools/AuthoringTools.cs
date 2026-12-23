@@ -162,7 +162,7 @@ public sealed class AuthoringTools
 
     private static void AddLinkIfMissing(Adr adr, AdrLinkType type, int targetId, string? targetScope)
     {
-        if (!adr.Links.Any(l => l.Type == type && l.TargetId == targetId && l.TargetScope == targetScope))
+        if (!adr.Links.Any(l => l.Type == type && l.TargetId == targetId && (l.TargetScope ?? adr.Scope) == (targetScope ?? adr.Scope)))
             adr.Links.Add(new AdrLink(type, targetId, targetScope));
     }
 

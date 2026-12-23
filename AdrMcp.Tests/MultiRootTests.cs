@@ -405,4 +405,17 @@ public class MultiRootTests
         env.Create("One");
         Assert.DoesNotContain("AdrRefs", JsonSerializer.Serialize(env.Intelligence.CoverageReport()));
     }
+
+    [Fact]
+    public void Scoped_conflicts_include_cross_scope_pairs_and_chain_ignores_them()
+    {
+        using var t = Seeded();
+        t.Authoring.LinkAdrs("billing/0001", "auth/0001", "conflicts-with", previewOnly: false);
+        foreach (var scope in new[] { "billing", "auth" })
+            Assert.Single(t.Intelligence.DetectConflicts(scope: scope), c => c.Reason.StartsWith("Explicit"));
+        Assert.Single(t.Intelligence.DetectConflicts(), c => c.Reason.StartsWith("Explicit"));
+
+        t.Authoring.LinkAdrs("billing/0001", "auth/0001", "superseded-by", previewOnly: false);
+        Assert.Empty(t.Navigation.FindRelatedAdrs("billing/0001").SupersessionChain);
+    }
 }

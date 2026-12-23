@@ -47,7 +47,8 @@ public sealed class AdrGraphService : IAdrGraphService
 
         while (byId.TryGetValue(current, out var adr))
         {
-            var next = adr.Links.FirstOrDefault(l => l.Type == AdrLinkType.SupersededBy)?.TargetId;
+            // Supersession stays within one scope: a cross-scope superseded-by ends the chain.
+            var next = adr.Links.FirstOrDefault(l => l.Type == AdrLinkType.SupersededBy && l.TargetScope is null)?.TargetId;
             if (next is null || !seen.Add(next.Value)) break;
             chain.Add(next.Value);
             current = next.Value;

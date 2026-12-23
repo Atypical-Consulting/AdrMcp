@@ -77,7 +77,7 @@ public sealed class SearchService : ISearchService
     }
 
     private static bool AlreadyLinked(Adr adr, int otherId) =>
-        adr.Links.Any(l => l.TargetId == otherId && l.TargetScope is null);
+        adr.Links.Any(l => l.TargetId == otherId && (l.TargetScope ?? adr.Scope) == adr.Scope);
 
     private static string DocText(Adr adr) => $"{adr.Title}\n{string.Join(" ", adr.Tags)}\n{adr.Body}";
 
