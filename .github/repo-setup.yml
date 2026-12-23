@@ -95,6 +95,9 @@ labels:
   - name: "area: build"
     color: "c5def5"
     description: "build.cs, CI workflows, packaging, Docker, release"
+  - name: "area: site"
+    color: "c5def5"
+    description: "Static landing page under site/ deployed by pages.yml"
 
 # Labels `--prune` must never delete, as shell globs. These are labels a TOOL owns: they look
 # undeclared because no human declares them, and deleting them breaks the automation that reads

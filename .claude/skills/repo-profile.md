@@ -43,6 +43,7 @@
   - `area: templates` — ADR templates and formats (MADR/Nygard/others), format parsing
   - `area: docs` — `README.md`, `docs/adr/`, skills under `.claude/skills/`
   - `area: build` — `build.cs`, `.github/workflows/`, packaging (`mcpb/`, nupkg), `Dockerfile`, release
+  - `area: site` — static landing page under `site/` (`site/index.html`, `site/og.html`), deployed by `pages.yml`
 - **Tool-owned (never apply by hand):** `autorelease: pending`, `autorelease: tagged` (release-please), `dependencies` (Renovate), `security`
 
 ## Issue templates
