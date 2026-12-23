@@ -113,7 +113,7 @@
     display: grid; place-items: center;
     font-family: var(--font-mono); font-size: .62rem; font-weight: 700; color: var(--stamp);
   }
-  .nav-links { display: flex; align-items: center; gap: 2rem; }
+  .nav-links { display: flex; align-items: center; gap: 1.5rem; }
   .nav-links a.navlink {
     font-family: var(--font-mono); font-size: .82rem; letter-spacing: .04em; color: var(--muted);
     transition: color .18s ease;
@@ -254,6 +254,13 @@
   .toolcard li::before { content: "▸"; color: var(--stamp); font-size: .7rem; }
   .toolcard li b { color: var(--paper); font-weight: 500; }
   .toolcard li .kw { color: var(--muted-2); }
+  .pillars.two { grid-template-columns: repeat(2, 1fr); }
+  .scope-notes { margin-top: 0; }
+  .adr-log ul { display: block; columns: 2; column-gap: 2rem; }
+  .adr-log li { align-items: baseline; break-inside: avoid; margin-bottom: .6rem; }
+  .adr-log li a { display: flex; align-items: baseline; gap: .6rem; transition: color .18s; }
+  .adr-log li a:hover b, .adr-log .more:hover { color: var(--stamp); }
+  .adr-log .more { display: inline-block; margin-top: 1.2rem; font-family: var(--font-mono); font-size: .84rem; color: var(--paper); transition: color .18s; }
   .write-note { margin-top: 2rem; font-family: var(--font-mono); font-size: .82rem; color: var(--muted); border-left: 2px solid var(--stamp); padding-left: 1rem; }
 
   /* lifecycle */
@@ -283,7 +290,7 @@
   .skill .trig em { color: var(--paper); font-style: normal; }
 
   /* quickstart */
-  .qs { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  .qs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; }
   .code {
     border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
     background: var(--ink-2);
@@ -312,7 +319,8 @@
   @media (max-width: 900px) {
     .hero-grid { grid-template-columns: 1fr; }
     .record { order: -1; }
-    .pillars, .tools, .skills, .qs { grid-template-columns: 1fr; }
+    .pillars, .pillars.two, .tools, .skills, .qs { grid-template-columns: 1fr; }
+    .adr-log ul { columns: 1; }
     .nav-links a.navlink { display: none; }
   }
 
@@ -339,8 +347,11 @@
     <nav class="nav-links" aria-label="Primary">
       <a class="navlink" href="#what">What it is</a>
       <a class="navlink" href="#tools">Toolbox</a>
+      <a class="navlink" href="#protocol">Protocol</a>
+      <a class="navlink" href="#monorepo">Monorepos</a>
       <a class="navlink" href="#lifecycle">Lifecycle</a>
       <a class="navlink" href="#skills">Skills</a>
+      <a class="navlink" href="#lint">CI</a>
       <a class="nav-gh" href="https://github.com/Atypical-Consulting/AdrMcp">GitHub ↗</a>
     </nav>
   </div>
@@ -352,9 +363,9 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <p class="eyebrow">MCP Server · .NET 11 · stdio</p>
+        <p class="eyebrow">MCP Server · .NET 11 · stdio · HTTP</p>
         <h1 class="headline">Every architectural decision, <span class="accent">on the record.</span></h1>
-        <p class="lead">AdrMcp turns a folder of Markdown decision records into live tools your AI assistant can use — search them, write them, validate them, and trace how one decision superseded another.</p>
+        <p class="lead">AdrMcp turns a folder of Markdown decision records into live tools your AI assistant can use — search them, write them, validate them, and trace how one decision superseded another. Then lint the same folder in CI.</p>
 
         <div class="cmd" role="group" aria-label="Install command">
           <span class="prompt">$</span>
@@ -393,7 +404,12 @@
   <div class="strip">
     <div class="wrap">
       <span><b>18</b> tools</span>
-      <span><b>MADR 4.0</b> format</span>
+      <span><b>3</b> prompts</span>
+      <span>MCP <b>resources</b></span>
+      <span><b>stdio + HTTP</b> transports</span>
+      <span><b>MADR · Nygard · Y-statement</b></span>
+      <span><b>Monorepo</b> scopes</span>
+      <span><b>CI</b> lint + Action</span>
       <span><b>Preview</b> by default</span>
       <span><b>Git-native</b> storage</span>
       <span><b>Provider-based</b> code linking</span>
@@ -452,7 +468,7 @@
         <div class="toolcard reveal">
           <header><h3>Authoring</h3><span class="kind">preview-first</span></header>
           <ul>
-            <li><b>create_adr</b> <span class="kw">— from a MADR/Nygard template</span></li>
+            <li><b>create_adr</b> <span class="kw">— MADR / Nygard / Y-statement</span></li>
             <li><b>update_adr</b> <span class="kw">— replace one section</span></li>
             <li><b>set_status</b> <span class="kw">— lifecycle-enforced</span></li>
             <li><b>supersede_adr</b> <span class="kw">— replace + link, one call</span></li>
@@ -464,7 +480,7 @@
           <ul>
             <li><b>validate_adr</b> <span class="kw">— structure + link integrity</span></li>
             <li><b>detect_conflicts</b> <span class="kw">— overlapping decisions</span></li>
-            <li><b>find_stale_adrs</b> <span class="kw">— broken code refs</span></li>
+            <li><b>find_stale_adrs</b> <span class="kw">— broken code refs (fs or Roslyn)</span></li>
             <li><b>coverage_report</b> <span class="kw">— gaps by area</span></li>
             <li><b>suggest_adr_from_change</b> <span class="kw">— draft from a diff</span></li>
           </ul>
@@ -478,6 +494,120 @@
         </div>
       </div>
       <p class="write-note">Writes are preview-by-default. Every authoring and utility tool takes <span class="mono">previewOnly</span> (true by default) and returns the diff of the intended change before anything touches disk.</p>
+    </div>
+  </section>
+
+  <!-- PROTOCOL -->
+  <section class="band" id="protocol">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Protocol</p>
+        <h2>More than tools.</h2>
+        <p>Clients that attach context or offer slash-style prompts get the decision records without calling a tool: ADRs, the index and the graph as MCP resources, and the three ADR workflows as MCP prompts.</p>
+      </div>
+      <div class="tools">
+        <div class="toolcard reveal">
+          <header><h3>Resources</h3><span class="kind">read-only</span></header>
+          <ul>
+            <li><b>adr://records/{id}</b> <span class="kw">— one ADR, by id or slug</span></li>
+            <li><b>adr://records/{scope}/{id}</b> <span class="kw">— same, on multi-root servers</span></li>
+            <li><b>adr://index</b> <span class="kw">— the decision index table</span></li>
+            <li><b>adr://graph</b> <span class="kw">— the relationship graph, JSON</span></li>
+          </ul>
+        </div>
+        <div class="toolcard reveal">
+          <header><h3>Prompts</h3><span class="kind">guided</span></header>
+          <ul>
+            <li><b>adr-author</b> <span class="kw">— title?, context?</span></li>
+            <li><b>adr-review</b> <span class="kw">— idOrSlug</span></li>
+            <li><b>adr-supersede</b> <span class="kw">— idOrSlug, newTitle?</span></li>
+          </ul>
+        </div>
+      </div>
+      <p class="write-note"><span class="mono">resources/list</span> enumerates every ADR as a concrete resource (<span class="mono">adr://records/0007</span>), read live from disk on each call. The prompts are generated from the same <span class="mono">SKILL.md</span> files the Claude Code skills use, so every client gets one workflow text.</p>
+    </div>
+  </section>
+
+  <!-- FORMATS -->
+  <section class="band" id="formats">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Formats</p>
+        <h2>Write three formats, read the ones you already have.</h2>
+        <p><span class="mono">create_adr</span> takes a <span class="mono">template</span>. Whichever you pick, the record gets the same frontmatter, so every tool reads it the same way.</p>
+      </div>
+      <div class="pillars">
+        <div class="pillar reveal">
+          <div class="num">MADR 4.0 · DEFAULT</div>
+          <h3>Options, outcome, consequences</h3>
+          <p>Context and Problem Statement, Considered Options, Decision Outcome, Consequences. <span class="mono">template: "madr"</span></p>
+        </div>
+        <div class="pillar reveal">
+          <div class="num">NYGARD</div>
+          <h3>The original three headings</h3>
+          <p>Context, Decision, Consequences: the lean record Michael Nygard proposed. <span class="mono">template: "nygard"</span></p>
+        </div>
+        <div class="pillar reveal">
+          <div class="num">Y-STATEMENT</div>
+          <h3>One sentence, all the trade-offs</h3>
+          <p>"In the context of …, facing …, we decided for … and neglected …, to achieve …, accepting …" as the Decision, between Context and Consequences. <span class="mono">template: "y-statement"</span></p>
+        </div>
+      </div>
+      <p class="write-note">Already have a corpus? Frontmatter-less adr-tools/Nygard files and log4brains files (<span class="mono">- Status:</span> / <span class="mono">- Date:</span> metadata bullets) are read as they are, date-prefixed <span class="mono">20240115-slug.md</span> names included: those get ids numbered after the highest plain id, in file-name order. The first confirmed write (previewed like any other) upgrades a file to frontmatter in place, body preserved.</p>
+    </div>
+  </section>
+
+  <!-- CODE LINKS -->
+  <section class="band" id="code-links">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Code links</p>
+        <h2>Know when the code moved on.</h2>
+        <p>An ADR's <span class="mono">code_refs</span> point at the files and symbols it governs. <span class="mono">find_stale_adrs</span> and <span class="mono">adr-mcp lint</span> flag the ones that no longer resolve, through a pluggable provider.</p>
+      </div>
+      <div class="pillars two">
+        <div class="pillar reveal">
+          <div class="num">FILESYSTEM · DEFAULT</div>
+          <h3>Any language, text match</h3>
+          <p>A ref resolves if the file exists and, when a symbol is given, that text is in it. It works for every language, but a renamed symbol still resolves while its old name survives in a comment.</p>
+        </div>
+        <div class="pillar reveal">
+          <div class="num">ROSLYN</div>
+          <h3>C# declarations, not text</h3>
+          <p><span class="mono">--code-link-provider roslyn</span> (or <span class="mono">ADR_CODE_LINK_PROVIDER</span>) parses the <span class="mono">.cs</span> file and matches the symbol against its declarations, by full name or dotted suffix. Syntax only: no MSBuild, no restore, so it runs in the container too. Non-<span class="mono">.cs</span> refs and refs without a symbol fall back to the filesystem check.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MONOREPO -->
+  <section class="band" id="monorepo">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Monorepos</p>
+        <h2>One server, every service's decisions.</h2>
+        <p>Repeat <span class="mono">--adr-root</span> (or list several paths in <span class="mono">ADR_ROOT</span>) and each folder becomes a scope with its own numbering. With a single root nothing changes.</p>
+      </div>
+      <div class="qs">
+        <div class="code reveal">
+          <div class="bar"><span class="dot"></span> mcp client args</div>
+<pre><code><span class="ky">"args"</span>: [
+  <span class="st">"--adr-root"</span>, <span class="st">"services/billing/docs/adr"</span>,
+  <span class="st">"--adr-root"</span>, <span class="st">"auth=services/identity/docs/adr"</span>
+]
+<span class="cm">// scopes: billing (derived), auth (explicit)</span></code></pre>
+        </div>
+        <div class="toolcard reveal scope-notes">
+          <header><h3>Scopes</h3><span class="kind">scope/id</span></header>
+          <ul>
+            <li><b>billing/0007</b> <span class="kw">— address any ADR by scope/id</span></li>
+            <li><b>scope</b> <span class="kw">— filter list, search, index, graph</span></li>
+            <li><b>link_adrs</b> <span class="kw">— billing/0001 → auth/0003, both ways</span></li>
+            <li><b>render_index</b> <span class="kw">— one README per root</span></li>
+            <li><b>create_adr</b> <span class="kw">— requires the target scope</span></li>
+          </ul>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -513,7 +643,7 @@
       <div class="sec-head reveal">
         <p class="eyebrow">The craft</p>
         <h2>Skills that supply the judgment the tools don't.</h2>
-        <p>The server provides the mechanics. Three Claude Code skills add the taste — when a decision is worth recording, and whether it's framed honestly.</p>
+        <p>The server provides the mechanics. Three Claude Code skills add the taste — when a decision is worth recording, and whether it's framed honestly. Other clients get the same workflows as <a class="mono" href="#protocol" style="color:var(--stamp)">MCP prompts</a>.</p>
       </div>
       <div class="skills">
         <div class="skill reveal">
@@ -538,13 +668,72 @@
     </div>
   </section>
 
+  <!-- LINT -->
+  <section class="band" id="lint">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">CI</p>
+        <h2>Fail the build on a broken decision.</h2>
+        <p><span class="mono">adr-mcp lint</span> runs every check without starting the MCP server: structure and dangling links, links with no inverse, and <span class="mono">code_refs</span> that no longer resolve. The repo root is also a composite GitHub Action that wraps it.</p>
+      </div>
+      <div class="qs">
+        <div class="code reveal">
+          <div class="bar"><span class="dot"></span> shell</div>
+<pre><code>adr-mcp lint --adr-root docs/adr --format github
+
+<span class="cm"># --format text (default) | json | github</span>
+<span class="cm"># exit 0  no errors</span>
+<span class="cm"># exit 1  at least one error finding</span>
+<span class="cm"># exit 2  unknown --format or ADR root not found</span></code></pre>
+        </div>
+        <div class="code reveal">
+          <div class="bar"><span class="dot"></span> github actions</div>
+<pre><code>- <span class="ky">uses</span>: <span class="st">actions/checkout@v7</span>
+- <span class="ky">uses</span>: <span class="st">Atypical-Consulting/AdrMcp@v0.4.0</span>
+  <span class="ky">with</span>:
+    <span class="ky">adr-root</span>: <span class="st">docs/adr</span>
+<span class="cm"># v0.4.0: first release with adr-mcp lint</span>
+<span class="cm"># findings become annotations; errors fail the job</span></code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOGFOOD -->
+  <section class="band" id="dogfood">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Dogfood</p>
+        <h2>We keep our own decisions here.</h2>
+        <p>AdrMcp's architecture is recorded with AdrMcp, in <span class="mono">docs/adr</span>. Every CI run lints the folder with the same Action you can use.</p>
+      </div>
+      <div class="toolcard adr-log reveal">
+        <header><h3>Decision log</h3><span class="kind">docs/adr</span></header>
+        <ul>
+            <li><a href="https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/0000-record-architecture-decisions.md"><b>0000</b> <span class="kw">Record architecture decisions</span></a></li>
+            <li><a href="https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/0001-serve-mcp-over-stdio-with-the-official-c-sdk.md"><b>0001</b> <span class="kw">Serve MCP over stdio with the official C# SDK</span></a></li>
+            <li><a href="https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/0002-make-every-mutating-tool-preview-by-default.md"><b>0002</b> <span class="kw">Make every mutating tool preview-by-default</span></a></li>
+            <li><a href="https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/0003-store-adrs-as-markdown-with-yaml-frontmatter-under-docs-adr.md"><b>0003</b> <span class="kw">Store ADRs as Markdown with YAML frontmatter under docs/adr</span></a></li>
+            <li><a href="https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/0004-put-code-linking-and-embeddings-behind-provider-interfaces.md"><b>0004</b> <span class="kw">Put code linking and embeddings behind provider interfaces</span></a></li>
+            <li><a href="https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/0005-read-frontmatter-less-nygard-adrs-by-filename-convention.md"><b>0005</b> <span class="kw">Read frontmatter-less Nygard ADRs by filename convention</span></a></li>
+            <li><a href="https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/0006-target-net-11.md"><b>0006</b> <span class="kw">Target .NET 11</span></a></li>
+            <li><a href="https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/0007-build-with-an-isotope-build-cs-and-release-with-release-please.md"><b>0007</b> <span class="kw">Build with an Isotope build.cs and release with release-please</span></a></li>
+            <li><a href="https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/0008-offer-streamable-http-as-an-opt-in-transport-loopback-by-default.md"><b>0008</b> <span class="kw">Offer Streamable HTTP as an opt-in transport, loopback by default</span></a></li>
+            <li><a href="https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/0009-serve-the-adr-skills-as-mcp-prompts-from-a-single-source.md"><b>0009</b> <span class="kw">Serve the ADR skills as MCP prompts from a single source</span></a></li>
+            <li><a href="https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/0010-support-multiple-adr-roots-as-scopes-with-per-root-numbering.md"><b>0010</b> <span class="kw">Support multiple ADR roots as scopes with per-root numbering</span></a></li>
+        </ul>
+        <a class="more" href="https://github.com/Atypical-Consulting/AdrMcp/tree/dev/docs/adr">Browse docs/adr on GitHub ↗</a>
+      </div>
+    </div>
+  </section>
+
   <!-- QUICKSTART -->
   <section class="band" id="quickstart">
     <div class="wrap">
       <div class="sec-head reveal">
         <p class="eyebrow">Quick start</p>
         <h2>Install, then point your client at it.</h2>
-        <p>Runs as a local stdio process your MCP client launches — no port, no server to host.</p>
+        <p>stdio by default: a local process your MCP client launches, no port to open. Streamable HTTP when you need a shared server.</p>
       </div>
       <div class="qs">
         <div class="code reveal">
@@ -571,7 +760,23 @@ dotnet run --project AdrMcp -- \
   }
 }</code></pre>
         </div>
+        <div class="code reveal">
+          <div class="bar"><span class="dot"></span> http transport</div>
+<pre><code><span class="cm"># opt-in, loopback by default</span>
+adr-mcp --transport http \
+  --http-token "$ADR_HTTP_TOKEN"
+<span class="cm"># endpoint: http://127.0.0.1:3001/mcp</span>
+
+<span class="cm"># or the container image</span>
+docker run --rm -p 127.0.0.1:3001:3001 \
+  -v "$PWD:/workspace" \
+  -e ADR_TRANSPORT=http \
+  -e ADR_HTTP_URL=http://0.0.0.0:3001 \
+  -e ADR_HTTP_TOKEN=change-me \
+  ghcr.io/atypical-consulting/adr-mcp</code></pre>
+        </div>
       </div>
+      <p class="write-note">Over HTTP, clients connect to <span class="mono">/mcp</span> with <span class="mono">Authorization: Bearer &lt;token&gt;</span> when <span class="mono">--http-token</span> is set; a missing or wrong token gets 401. A request carrying a non-loopback <span class="mono">Origin</span> header (a browser on another site) gets 403, and writes run one at a time behind a process-wide lock. There is no TLS: put a reverse proxy in front before listening beyond localhost. The tool runs on the .NET 11 and ASP.NET Core 11 runtimes, both included in the .NET 11 SDK; the image is built on <span class="mono">aspnet:11.0</span>. Lint, HTTP, resources, prompts, scopes and the Roslyn provider need v0.4.0 or later.</p>
     </div>
   </section>
 
