@@ -48,6 +48,10 @@ used by both transports.
 
 ## Storage format
 
+The repo's own ADRs (`docs/adr/`, 0000-0010) are guarded by `AdrMcp.Tests/RepoAdrCorpusTests.cs`: a rename
+that breaks a `code_refs` symbol, a one-sided link, or a new ADR without an index row fails the suite.
+Update the ADR in the same PR.
+
 ADRs are Markdown files under **`docs/adr/`**, one file per decision, numbered
 and slugged (e.g. `0000-record-architecture-decisions.md`). The default
 authoring format is **MADR 4.0**; a **Nygard** and a **Y-statement** template are also supported. An

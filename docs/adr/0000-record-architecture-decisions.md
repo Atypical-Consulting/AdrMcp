@@ -5,6 +5,9 @@ status: accepted
 date: 2026-07-08
 tags:
 - process
+links:
+- type: relates-to
+  target: 3
 ---
 
 # Record architecture decisions

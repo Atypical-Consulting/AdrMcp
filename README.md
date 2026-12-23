@@ -99,6 +99,8 @@ layered `Tools → Services`, `[McpServerTool]` attributes, shipped as a `dotnet
 
 ## Storage & format
 
+AdrMcp records its own architecture decisions this way, see [`docs/adr/`](docs/adr/README.md).
+
 ADRs are markdown files under an ADR root (default `docs/adr/`), one file per decision named
 `NNNN-kebab-title.md`, using **MADR 4.0** frontmatter + sections:
 
