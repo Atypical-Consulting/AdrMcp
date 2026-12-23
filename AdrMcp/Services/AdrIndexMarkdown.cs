@@ -17,7 +17,7 @@ public static class AdrIndexMarkdown
         {
             var date = a.Date == default ? "" : a.Date.ToString("yyyy-MM-dd");
             var id = a.Scope is null ? $"{a.Id:D4}" : $"{a.Scope}/{a.Id:D4}";
-            sb.AppendLine($"| {id} | [{a.Title}]({a.FileName}) | {EnumMap.ToWire(a.Status)} | {date} |");
+            sb.AppendLine($"| {id} | {(a.Scope is null ? $"[{a.Title}]({a.FileName})" : a.Title)} | {EnumMap.ToWire(a.Status)} | {date} |");
         }
         return sb.ToString().Replace("\r\n", "\n").TrimEnd() + "\n";
     }

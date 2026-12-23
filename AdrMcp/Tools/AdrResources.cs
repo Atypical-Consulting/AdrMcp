@@ -13,8 +13,11 @@ public sealed class AdrResources(IAdrRepository repo, IAdrGraphService graph)
 {
     [McpServerResource(UriTemplate = "adr://records/{id}", Name = "adr", MimeType = "text/markdown")]
     [Description("One Architectural Decision Record as Markdown, by id (e.g. 1 or 0001) or slug.")]
-    public string Record([Description("ADR id or slug.")] string id) =>
-        repo.ReadRaw(repo.Find(id) ?? throw new McpException($"ADR '{id}' not found."));
+    public string Record([Description("ADR id or slug.")] string id)
+    {
+        var raw = repo.ReadRaw(repo.Find(id) ?? throw new McpException($"ADR '{id}' not found."));
+        return raw.Length > 0 ? raw : throw new McpException($"ADR '{id}' has no content on disk.");
+    }
 
     [McpServerResource(UriTemplate = "adr://records/{scope}/{id}", Name = "adr_scoped", MimeType = "text/markdown")]
     [Description("One ADR in a named scope (multi-root servers), e.g. adr://records/billing/0007.")]
