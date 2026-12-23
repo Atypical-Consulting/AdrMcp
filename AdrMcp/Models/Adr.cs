@@ -25,5 +25,11 @@ public sealed class Adr
     public string? FilePath { get; set; }
 
     /// <summary>Conventional file name for this ADR, e.g. <c>0007-use-postgres.md</c>.</summary>
-    public string FileName => $"{Id:D4}-{Slug}.md";
+    public string FileName => FileNameOverride ?? $"{Id:D4}-{Slug}.md";
+
+    /// <summary>
+    /// Set for date-prefixed (<c>YYYYMMDD-slug.md</c>, log4brains) files: the id is synthetic, so the
+    /// on-disk name is kept as-is and saving rewrites the file in place instead of renaming it.
+    /// </summary>
+    public string? FileNameOverride { get; set; }
 }
