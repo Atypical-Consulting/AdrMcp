@@ -13,6 +13,11 @@ public class HttpTransportIntegrationTests
         public string Url { get; } = url;
         public string Endpoint => Url + "/mcp";
 
+        public string Log
+        {
+            get { lock (stderr) { return stderr.ToString(); } }
+        }
+
         public ValueTask DisposeAsync()
         {
             try
@@ -27,13 +32,15 @@ public class HttpTransportIntegrationTests
         }
     }
 
-    private static async Task<Server> StartServer(params string[] extra)
+    private static Task<Server> StartServer(params string[] extra) => StartServer("127.0.0.1", extra);
+
+    private static async Task<Server> StartServer(string bindHost, string[] extra)
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
-        string url = $"http://127.0.0.1:{port}";
+        string url = $"http://{bindHost}:{port}";
 
         var psi = new ProcessStartInfo("dotnet")
         {
@@ -130,5 +137,53 @@ public class HttpTransportIntegrationTests
         };
         req.Headers.Add("Origin", "http://evil.example");
         Assert.Equal(HttpStatusCode.Forbidden, (await http.SendAsync(req)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Host_urls_cli_arg_does_not_bind()
+    {
+        var spare = new TcpListener(IPAddress.Loopback, 0);
+        spare.Start();
+        int other = ((IPEndPoint)spare.LocalEndpoint).Port;
+        spare.Stop();
+
+        await using var server = await StartServer("--urls", $"http://127.0.0.1:{other}");
+
+        using var tcp = new TcpClient();
+        await Assert.ThrowsAsync<SocketException>(async () => await tcp.ConnectAsync(IPAddress.Loopback, other));
+    }
+
+    [Fact]
+    public async Task Non_loopback_bind_without_token_warns_that_empty_counts_as_none()
+    {
+        await using var server = await StartServer("0.0.0.0", ["--http-token", ""]);
+
+        Assert.Contains("empty token counts as no token", server.Log);
+    }
+
+    [Fact]
+    public async Task Lint_ignores_an_invalid_transport_env()
+    {
+        var psi = new ProcessStartInfo("dotnet")
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        psi.ArgumentList.Add(McpServerIntegrationTests.ServerDll());
+        psi.ArgumentList.Add("lint");
+        psi.ArgumentList.Add("--adr-root");
+        var root = Path.Combine(Path.GetTempPath(), "adrmcp-lint", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        psi.ArgumentList.Add(root);
+        psi.Environment["ADR_TRANSPORT"] = "bogus";
+
+        using var p = Process.Start(psi)!;
+        var err = p.StandardError.ReadToEndAsync();
+        await p.StandardOutput.ReadToEndAsync();
+        await p.WaitForExitAsync();
+
+        string log = await err;
+        Assert.DoesNotContain("Unknown transport", log);
+        Assert.True(p.ExitCode is 0 or 1, $"exit {p.ExitCode}: {log}");
     }
 }
