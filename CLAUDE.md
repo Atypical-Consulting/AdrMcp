@@ -102,6 +102,9 @@ frontmatter on the first write.
   New mutating tools must do the same.
 - **Search.** `SearchService` combines lexical matching with semantic
   (embedding-based) search via `IEmbeddingProvider`.
+- **Landing page.** `site/index.html` is pinned by `AdrMcp.Tests/SiteContentTests.cs`:
+  a new `[McpServerTool]`, `[McpServerPrompt]` or `[McpServerResource]` fails CI until
+  the page names it, and the strip's tool count must match the assembly.
 
 ## Skills
 

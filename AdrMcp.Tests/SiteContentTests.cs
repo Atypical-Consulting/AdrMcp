@@ -126,6 +126,10 @@ public class SiteContentTests
     }
 
     [Fact]
+    public void Og_card_mentions_http() =>
+        Assert.Contains("stdio · HTTP", Read("site", "og.html"));
+
+    [Fact]
     public void Own_adrs_are_linked_and_exist()
     {
         const string Blob = "https://github.com/Atypical-Consulting/AdrMcp/blob/dev/docs/adr/";

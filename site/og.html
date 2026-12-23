@@ -28,11 +28,11 @@
   }
   .frame { position:absolute; inset:0; z-index:1; display:flex; align-items:center; gap:54px; padding:56px 70px; }
   .left { flex:1.12; align-self:stretch; display:flex; flex-direction:column; justify-content:center; }
-  .eyebrow { font-family:var(--fm); font-size:19px; letter-spacing:.24em; text-transform:uppercase; color:var(--stamp); display:flex; align-items:center; gap:14px; margin-bottom:24px; }
+  .eyebrow { font-family:var(--fm); font-size:17px; letter-spacing:.2em; white-space:nowrap; text-transform:uppercase; color:var(--stamp); display:flex; align-items:center; gap:14px; margin-bottom:24px; }
   .eyebrow::before { content:""; width:34px; height:2px; background:var(--stamp); opacity:.8; }
   h1 { margin:0; font-size:67px; line-height:1.03; letter-spacing:-.035em; font-weight:700; }
   h1 .accent { color:var(--stamp); }
-  .sub { margin-top:24px; font-size:24px; line-height:1.4; color:var(--muted); max-width:27ch; }
+  .sub { margin-top:24px; font-size:23px; line-height:1.4; color:var(--muted); max-width:34ch; }
 
   .brand { position:absolute; left:70px; bottom:44px; z-index:2; display:flex; align-items:center; gap:15px; }
   .mark { width:44px; height:44px; border-radius:11px; border:2.5px solid var(--stamp); display:grid; place-items:center; font-family:var(--fm); font-size:13px; font-weight:700; color:var(--stamp); }
@@ -55,9 +55,9 @@
   <div class="og" id="og">
     <div class="frame">
       <div class="left">
-        <div class="eyebrow">MCP Server · .NET 11 · ADR</div>
+        <div class="eyebrow">MCP Server · .NET 11 · stdio · HTTP</div>
         <h1>Every architectural decision, <span class="accent">on the record.</span></h1>
-        <div class="sub">Search, author, validate &amp; trace decision records — from your AI agent.</div>
+        <div class="sub">Search, author, validate &amp; lint decision records — from your AI agent or CI.</div>
       </div>
       <div class="right">
         <div class="record">
