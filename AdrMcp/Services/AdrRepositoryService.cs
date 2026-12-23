@@ -289,18 +289,39 @@ public sealed class AdrRepositoryService : IAdrRepository
         };
     }
 
-    /// <summary>Reads log4brains metadata bullets from a preamble; first occurrence of each key wins.</summary>
+    /// <summary>
+    /// Reads log4brains metadata bullets from the first contiguous bullet block under the title
+    /// (blank lines before it are allowed); first occurrence of each key wins.
+    /// </summary>
     private static Dictionary<string, string> ReadMetadataBullets(string preamble)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (Match m in LegacyMetaBullet.Matches(preamble))
+        var inBlock = false;
+        var lines = preamble.Split('\n');
+        var titleAt = Array.FindIndex(lines, l => l.StartsWith("# ", StringComparison.Ordinal));
+        foreach (var line in lines.Skip(titleAt + 1)) // block starts right after the title
         {
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                if (inBlock) break;
+                continue;
+            }
+            if (!LegacyBullet.IsMatch(line)) break;
+            inBlock = true;
+            var m = LegacyMetaBullet.Match(line);
+            if (!m.Success) continue;
             var key = m.Groups["key"].Value;
             if (result.ContainsKey(key)) continue;
             var value = LegacyHtmlComment.Replace(m.Groups["value"].Value, "").Trim();
             if (value.Length > 0) result[key] = value; // blank bullets fall through to the other sources
         }
         return result;
+    }
+
+    /// <summary>Lenient status text for legacy files: strips emphasis/quotes, keeps the first word.</summary>
+    private static string NormalizeLegacyStatus(string text)
+    {
+        return Regex.Match(text, "[A-Za-z]+").Value.ToLowerInvariant(); // first word, decoration ignored
     }
 
     private static (AdrStatus Status, List<AdrLink> Links) ParseLegacyStatus(string? statusSection)
@@ -327,7 +348,7 @@ public sealed class AdrRepositoryService : IAdrRepository
             return (AdrStatus.Superseded, links);
         }
 
-        return (EnumMap.ParseStatus(firstLine), new());
+        return (EnumMap.ParseStatus(NormalizeLegacyStatus(firstLine)), new());
     }
 
     // ---- YAML DTOs (UnderscoredNamingConvention maps CodeRefs -> code_refs, etc.) ----
@@ -356,6 +377,8 @@ public sealed class AdrRepositoryService : IAdrRepository
         public string? Symbol { get; set; }
         public int? Line { get; set; }
     }
+
+    private static readonly Regex LegacyBullet = new(@"^[ \t]*[-*][ \t]+", RegexOptions.Compiled);
 
     private static readonly Regex LegacyMetaBullet =
             new(@"(?im)^[ \t]*[-*][ \t]+(?<key>Status|Date|Deciders|Tags)[ \t]*:[ \t]*(?<value>.*?)[ \t]*$",
