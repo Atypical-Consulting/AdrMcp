@@ -1,0 +1,29 @@
+using AdrMcp.Interfaces;
+using AdrMcp.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AdrMcp;
+
+/// <summary>Registrations shared by every transport (stdio, HTTP) and the lint command.</summary>
+public static class ServerSetup
+{
+    /// <summary>
+    /// Registers the options, the domain services and the MCP server with its tools. Callers add the
+    /// transport. Prompts and resources register here too, so both transports get them.
+    /// </summary>
+    public static IMcpServerBuilder AddAdrMcp(this IServiceCollection services, AdrOptions options)
+    {
+        services.AddSingleton(options);
+        services.AddSingleton<IAdrRepository, AdrRepositoryService>();
+        services.AddSingleton<IAdrTemplateService, AdrTemplateService>();
+        services.AddSingleton<IAdrValidator, AdrValidationService>();
+        services.AddSingleton<IAdrGraphService, AdrGraphService>();
+        services.AddSingleton<IEmbeddingProvider, LexicalEmbeddingProvider>();
+        services.AddSingleton<ISearchService, SearchService>();
+        services.AddSingleton<ICodeLinkProvider, FileSystemCodeLinkProvider>();
+        services.AddSingleton<AdrLinter>();
+
+        // Tools are discovered via [McpServerToolType] in this assembly.
+        return services.AddMcpServer().WithToolsFromAssembly();
+    }
+}

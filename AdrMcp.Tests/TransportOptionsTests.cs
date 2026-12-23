@@ -48,3 +48,26 @@ public class TransportOptionsTests
         Assert.Equal("stdio", AdrOptions.Resolve(["--transport", "stdio"], Env).Transport);
     }
 }
+
+public class HttpHostTests
+{
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData(null, "", true)]
+    [InlineData("Bearer s3cret", "s3cret", true)]
+    [InlineData(null, "s3cret", false)]
+    [InlineData("", "s3cret", false)]
+    [InlineData("Bearer nope", "s3cret", false)]
+    [InlineData("Basic s3cret", "s3cret", false)]
+    public void IsAuthorized_checks_the_bearer_token(string? header, string? token, bool expected) =>
+        Assert.Equal(expected, HttpHost.IsAuthorized(header, token));
+
+    [Theory]
+    [InlineData("http://127.0.0.1:3001", true)]
+    [InlineData("http://localhost:3001", true)]
+    [InlineData("http://[::1]:3001", true)]
+    [InlineData("http://0.0.0.0:3001", false)]
+    [InlineData("not a url", false)]
+    public void IsLoopback_classifies_hosts(string url, bool expected) =>
+        Assert.Equal(expected, HttpHost.IsLoopback(url));
+}
