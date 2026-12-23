@@ -7,6 +7,8 @@ namespace AdrMcp.Models;
 public sealed class Adr
 {
     public int Id { get; set; }
+    /// <summary>Scope (ADR root name); null unless the server has two or more roots.</summary>
+    public string? Scope { get; set; }
     public string Slug { get; set; } = "";
     public string Title { get; set; } = "";
     public AdrStatus Status { get; set; } = AdrStatus.Proposed;

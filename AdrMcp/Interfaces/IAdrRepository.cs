@@ -9,13 +9,19 @@ public interface IAdrRepository
     string AdrRoot { get; }
 
     /// <summary>Loads and parses every ADR in the root (index/README files excluded).</summary>
-    IReadOnlyList<Adr> LoadAll();
+    IReadOnlyList<Adr> LoadAll(string? scope = null);
 
-    /// <summary>Finds a single ADR by numeric id, zero-padded id, or slug. Null if absent.</summary>
+    /// <summary>Scope (root) names in configuration order; empty when single-root.</summary>
+    IReadOnlyList<string> Scopes { get; }
+
+    /// <summary>The ADR root directory of a scope (single-root: <see cref="AdrRoot"/>).</summary>
+    string RootFor(string? scope);
+
+    /// <summary>Finds a single ADR by numeric id, zero-padded id, or slug; on multi-root servers also <c>scope/id</c>. Null if absent.</summary>
     Adr? Find(string idOrSlug);
 
     /// <summary>The next available sequential id (max existing + 1, or 1 when empty).</summary>
-    int NextId();
+    int NextId(string? scope = null);
 
     /// <summary>Renders an ADR to its full on-disk markdown (frontmatter + body).</summary>
     string Render(Adr adr);

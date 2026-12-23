@@ -46,6 +46,12 @@ and slugged (e.g. `0000-record-architecture-decisions.md`). The default
 authoring format is **MADR 4.0**; a **Nygard** and a **Y-statement** template are also supported. An
 index can be regenerated with `render_index`.
 
+**Scopes.** Several roots can be served at once (repeated `--adr-root`, or an
+`ADR_ROOT` list); each is a *scope* with its own numbering, and ADRs are
+addressed as `scope/id`. `AdrRepositoryService` owns scope parsing (`Find`,
+`LoadAll(scope)`, `NextId(scope)`, `RootFor`); `Adr.Scope` is null when there is
+only one root, so single-root output is unchanged.
+
 **Reading legacy corpora.** `AdrRepositoryService` also reads classic
 Nygard-format files that have no YAML frontmatter at all — the original
 Nygard/adr-tools convention (title/date/status/context/decision/consequences,

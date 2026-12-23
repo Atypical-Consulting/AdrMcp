@@ -31,13 +31,16 @@ public sealed class AuthoringTools
         [Description("Considered options (for the MADR template).")] string[]? options = null,
         [Description("Tags / architectural areas.")] string[]? tags = null,
         [Description("Deciders (people/roles).")] string[]? deciders = null,
-        [Description("Preview only (default true). Set false to write to disk.")] bool previewOnly = true)
+        [Description("Preview only (default true). Set false to write to disk.")] bool previewOnly = true,
+        [Description("Scope (ADR root name) to create the ADR in; required on multi-root servers.")] string? scope = null)
     {
+        scope = _repo.Scopes.FirstOrDefault(s => string.Equals(s, scope, StringComparison.OrdinalIgnoreCase)) ?? scope;
         var kind = ParseTemplate(template);
         var draft = new AdrDraft(title, context, decision, consequences, options);
         var adr = new Adr
         {
-            Id = _repo.NextId(),
+            Id = _repo.NextId(scope),
+            Scope = scope,
             Slug = Slug.From(title),
             Title = title,
             Status = AdrStatus.Proposed,
@@ -107,7 +110,8 @@ public sealed class AuthoringTools
 
         var neu = new Adr
         {
-            Id = _repo.NextId(),
+            Id = _repo.NextId(old.Scope),
+            Scope = old.Scope,
             Slug = Slug.From(newTitle),
             Title = newTitle,
             Status = AdrStatus.Accepted,
@@ -138,6 +142,7 @@ public sealed class AuthoringTools
     {
         var from = _repo.Find(fromIdOrSlug) ?? throw new McpException($"ADR '{fromIdOrSlug}' not found.");
         var to = _repo.Find(toIdOrSlug) ?? throw new McpException($"ADR '{toIdOrSlug}' not found.");
+        if (from.Scope != to.Scope) throw new McpException("Cross-scope links are not supported yet.");
         if (from.Id == to.Id) throw new McpException("Cannot link an ADR to itself.");
 
         var linkType = EnumMap.ParseLinkType(type);
