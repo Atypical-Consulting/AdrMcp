@@ -156,4 +156,41 @@ public class LegacyNygardParsingTests
         Assert.Equal(AdrStatus.Superseded, adr!.Status);
         Assert.Contains(adr.Links, l => l.Type == AdrLinkType.SupersededBy && l.TargetId == 5);
     }
+
+    [Theory]
+    [InlineData("- Status: **accepted**")]
+    [InlineData("- Status: accepted (revisit Q3)")]
+    [InlineData("- Status: \"accepted\"")]
+    [InlineData("- Status: `Accepted`")]
+    public void Decorated_status_bullet_parses(string bullet)
+    {
+        using var env = new TestEnv();
+        File.WriteAllText(Path.Combine(env.Root, "0001-x.md"), $"# X\n\n{bullet}\n\n## Context\n\nc\n");
+
+        Assert.Equal(AdrStatus.Accepted, env.Repo.Find("1")!.Status);
+    }
+
+    [Fact]
+    public void Decorated_status_section_and_unknown_text()
+    {
+        using var env = new TestEnv();
+        File.WriteAllText(Path.Combine(env.Root, "0001-x.md"), "# X\n\n## Status\n\n**Accepted** (later)\n");
+        File.WriteAllText(Path.Combine(env.Root, "0002-y.md"), "# Y\n\n- Status: bogus\n");
+
+        Assert.Equal(AdrStatus.Accepted, env.Repo.Find("1")!.Status);
+        Assert.Equal(AdrStatus.Proposed, env.Repo.Find("2")!.Status);
+    }
+
+    [Fact]
+    public void Status_bullet_after_prose_is_ignored()
+    {
+        using var env = new TestEnv();
+        File.WriteAllText(Path.Combine(env.Root, "0001-x.md"),
+            "# X\n\n- Status: accepted\n\nIntro prose.\n\n- Status: rejected\n");
+        File.WriteAllText(Path.Combine(env.Root, "0002-y.md"),
+            "# Y\n\nIntro prose.\n\n- Status: accepted\n");
+
+        Assert.Equal(AdrStatus.Accepted, env.Repo.Find("1")!.Status);
+        Assert.Equal(AdrStatus.Proposed, env.Repo.Find("2")!.Status);
+    }
 }
