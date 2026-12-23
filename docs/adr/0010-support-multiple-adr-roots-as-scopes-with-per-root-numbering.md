@@ -30,7 +30,7 @@ Monorepos keep decisions per team or service, each with its own `docs/adr`. One 
 
 ## Decision Outcome
 
-Chosen option: **repeat `--adr-root name=path`** (or a path list in `ADR_ROOT`). Each root is a scope with its own numbering, so ids collide across scopes and are addressed as `scope/id`; links across scopes use that form and are written on both sides. With a single root nothing changes, and tools that create records require an explicit scope on multi-root servers.
+Chosen option: **repeat `--adr-root name=path`** (a bare path also works and derives the scope name from the folder; or a path list in `ADR_ROOT`). Each root is a scope with its own numbering, so ids collide across scopes and are addressed as `scope/id`; links across scopes use that form and are written on both sides. With a single root nothing changes, and tools that create records require an explicit scope on multi-root servers.
 
 ## Consequences
 

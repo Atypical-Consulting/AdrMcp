@@ -33,7 +33,7 @@ Linking decisions to code and searching them semantically both have heavy, langu
 
 ## Decision Outcome
 
-Chosen option: **`ICodeLinkProvider` and `IEmbeddingProvider` seams with language-agnostic defaults**: `FileSystemCodeLinkProvider` checks that the file exists and the symbol text appears in it, and `LexicalEmbeddingProvider` builds term vectors. Tools use the interfaces and never reach into the file system themselves.
+Chosen option: **`ICodeLinkProvider` and `IEmbeddingProvider` seams with language-agnostic defaults**: `FileSystemCodeLinkProvider` checks that the file exists and the symbol text appears in it, and `LexicalEmbeddingProvider` builds term vectors. Intelligence tools resolve code references through the interface rather than touching source files themselves.
 
 ## Consequences
 

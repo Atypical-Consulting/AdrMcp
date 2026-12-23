@@ -30,11 +30,11 @@ Contributors and CI should run the same build steps, and releases should follow 
 
 ## Decision Outcome
 
-Chosen option: **one C# file-based build, `dotnet run build.cs -- <target>`**, that CI and contributors run identically (restore, compile, test, coverage, plus the release targets), with an 80% line-coverage gate. **release-please** on `dev` turns Conventional Commits into versions and `CHANGELOG.md` and bumps `Directory.Build.props`.
+Chosen option: **one C# file-based build, `dotnet run build.cs -- <target>`**, that contributors and the main CI jobs run the same way (restore, compile, test, coverage, plus the release targets), with an 80% line-coverage gate. **release-please** on `dev` turns Conventional Commits into versions and `CHANGELOG.md` and bumps `Directory.Build.props`.
 
 ## Consequences
 
-- Good: no divergence between local and CI builds.
+- Good: little divergence between local and CI builds.
 - Good: releases need no manual version or changelog edits.
 - Bad: commit messages must follow Conventional Commits or the release notes suffer.
 - Bad: the build depends on the Isotope tooling.

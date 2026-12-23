@@ -32,7 +32,8 @@ public class RepoAdrCorpusTests
     public void Repo_records_its_architecture_decisions()
     {
         var all = Repo.LoadAll();
-        Assert.Equal(Enumerable.Range(0, 11), all.Select(a => a.Id).OrderBy(i => i));
+        Assert.True(all.Count >= 11);
+        Assert.Equal(Enumerable.Range(0, all.Count), all.Select(a => a.Id).OrderBy(i => i));
     }
 
     [Fact]
