@@ -21,7 +21,11 @@ public static class ServerSetup
         services.AddSingleton<IAdrGraphService, AdrGraphService>();
         services.AddSingleton<IEmbeddingProvider, LexicalEmbeddingProvider>();
         services.AddSingleton<ISearchService, SearchService>();
-        services.AddSingleton<ICodeLinkProvider, FileSystemCodeLinkProvider>();
+        services.AddSingleton<FileSystemCodeLinkProvider>();
+        // Selected by --code-link-provider / ADR_CODE_LINK_PROVIDER; lint and find_stale_adrs both consume it.
+        services.AddSingleton<ICodeLinkProvider>(sp => options.CodeLinkProvider == "roslyn"
+            ? new RoslynCodeLinkProvider(sp.GetRequiredService<FileSystemCodeLinkProvider>())
+            : sp.GetRequiredService<FileSystemCodeLinkProvider>());
         services.AddSingleton<AdrLinter>();
 
         // Tools, resources and prompts are discovered via [McpServerToolType] / [McpServerResourceType] / [McpServerPromptType] in this assembly.

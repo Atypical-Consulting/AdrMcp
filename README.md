@@ -184,6 +184,7 @@ Resolved in order: CLI arg → env var → default.
 | Transport | `--transport stdio\|http` | `ADR_TRANSPORT` | `stdio` |
 | HTTP listen URL | `--http-url <url>` | `ADR_HTTP_URL` | `http://127.0.0.1:3001` |
 | HTTP bearer token | `--http-token <secret>` | `ADR_HTTP_TOKEN` | none (no auth) |
+| Code-link provider | `--code-link-provider <filesystem\|roslyn>` | `ADR_CODE_LINK_PROVIDER` | `filesystem` |
 
 ### Multiple ADR roots (monorepos)
 
@@ -203,8 +204,17 @@ scopes is an error), `list_adrs`, `search_adrs`, `get_adr_index` and `get_adr_gr
 
 `find_stale_adrs` resolves `code_refs` through an `ICodeLinkProvider`. The default
 `FileSystemCodeLinkProvider` is language-agnostic (a ref resolves if the file exists and, when a
-symbol is given, that symbol's text is present). A Roslyn (.NET) or codebase-memory provider can be
-plugged in behind the same interface — deep symbol resolution stays the client's job.
+symbol is given, that symbol's text is present) — so a renamed symbol still "resolves" if its old name
+survives in a comment or string.
+
+`--code-link-provider roslyn` selects `RoslynCodeLinkProvider`, which parses a `.cs` file with
+`Microsoft.CodeAnalysis.CSharp` and resolves the symbol against the file's *declarations* (namespaces,
+types, members): a fully-qualified name or any dotted suffix of it (`Ns.Type.Member`, `Type.Member`,
+`Member`) is live, a comment or call site is not. Non-`.cs` refs and refs without a symbol fall back to
+the file-system provider. It reads syntax only — no MSBuild, SDK or restore needed, so it works in the
+Docker image and under `dnx` — which means the ref must point at the file that declares the symbol (no
+partial types across files, inherited or extension members, or `using` aliases). `adr-mcp lint` uses the
+same provider. Other providers (e.g. codebase-memory) can be plugged in behind the same interface.
 
 ## Run
 
@@ -408,6 +418,7 @@ AdrMcp/
 - xunit.runner.visualstudio
 - DiffPlex
 - Markdig
+- Microsoft.CodeAnalysis.CSharp
 - Microsoft.Extensions.Hosting
 - YamlDotNet
 
@@ -416,7 +427,7 @@ AdrMcp/
 ## Roadmap
 
 - [ ] Real embedding-backed semantic search for `search_adrs` / `detect_conflicts` (beyond term-vector similarity)
-- [ ] Roslyn-based `ICodeLinkProvider` for deep C# symbol resolution in `find_stale_adrs`
+- [x] Roslyn-based `ICodeLinkProvider` for deep C# symbol resolution in `find_stale_adrs`
 - [x] Additional ADR templates beyond MADR/Nygard (e.g. Y-statements)
 - [ ] Editor extension (VS Code / JetBrains) to browse and visualize the decision graph
 - [ ] Broaden the CI coverage gate and publish to additional package registries

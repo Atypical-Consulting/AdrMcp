@@ -136,6 +136,16 @@ public class ToolsAndHelpersTests
     }
 
     [Fact]
+    public void AdrOptions_resolve_reads_code_link_provider()
+    {
+        Assert.Equal("filesystem", AdrOptions.Resolve([]).CodeLinkProvider);
+        Assert.Equal("roslyn", AdrOptions.Resolve(["--code-link-provider", "roslyn"]).CodeLinkProvider);
+        Assert.Equal("roslyn", AdrOptions.Resolve(["--code-link-provider=Roslyn"]).CodeLinkProvider);
+        Assert.Equal("roslyn", AdrOptions.Resolve([], k => k == "ADR_CODE_LINK_PROVIDER" ? "roslyn" : null).CodeLinkProvider);
+        Assert.Throws<ArgumentException>(() => AdrOptions.Resolve(["--code-link-provider", "bogus"]));
+    }
+
+    [Fact]
     public void AdrOptions_resolve_reads_arg_forms_and_default()
     {
         var spaced = AdrOptions.Resolve(new[] { "--adr-root", "custom-adrs", "--repo-root", "custom-repo" });

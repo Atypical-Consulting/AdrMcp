@@ -39,7 +39,7 @@ used by both transports.
 - **`AdrMcp/Services/`** — business logic: `AdrLinter`, `AdrRepositoryService`,
   `AdrValidationService`, `AdrGraphService`, `AdrTemplateService`,
   `AdrLifecycle`, `SearchService`, `FileSystemCodeLinkProvider`,
-  `LexicalEmbeddingProvider`, plus helpers (`DiffUtil`, `MarkdownSections`,
+  `RoslynCodeLinkProvider`, `LexicalEmbeddingProvider`, plus helpers (`DiffUtil`, `MarkdownSections`,
   `Slug`, `Map`, `EnumMap`, `Authoring`) and `AdrOptions` for configuration.
 - **`AdrMcp/Interfaces/`** — abstractions the services implement and depend on:
   `IAdrRepository`, `IAdrValidator`, `IAdrGraphService`, `IAdrTemplateService`,
@@ -87,7 +87,9 @@ frontmatter on the first write.
   and linking maintain bidirectional links between records.
 - **Provider-based code linking.** Associating ADRs with source code and
   detecting stale decisions goes through `ICodeLinkProvider` (default:
-  `FileSystemCodeLinkProvider`). Intelligence tools (`find_stale_adrs`,
+  `FileSystemCodeLinkProvider`; `--code-link-provider roslyn` selects
+  `RoslynCodeLinkProvider`, a syntax-tree-only C# declaration matcher, chosen in
+  `ServerSetup.AddAdrMcp` and honoured by `adr-mcp lint` too). Intelligence tools (`find_stale_adrs`,
   `coverage_report`, `suggest_adr_from_change`, `detect_conflicts`) build on
   this abstraction — keep the provider seam intact rather than reaching into
   the filesystem directly from tools.

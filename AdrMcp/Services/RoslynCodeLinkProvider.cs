@@ -28,13 +28,15 @@ public sealed partial class RoslynCodeLinkProvider(FileSystemCodeLinkProvider fa
         string text;
         try
         {
-            if (!File.Exists(full)) return false;
+            if (!File.Exists(full))
+                return false;
             text = File.ReadAllText(full);
         }
         catch { return false; }
 
         var symbol = Normalize(reference.Symbol);
-        if (symbol.Length == 0) return false;
+        if (symbol.Length == 0)
+            return false;
         // ponytail: re-parses the file per CodeRef; cache trees per path if find_stale_adrs gets slow on large corpora
         var root = CSharpSyntaxTree.ParseText(text).GetRoot();
         return DeclaredNames(root).Any(n => n == symbol || n.EndsWith("." + symbol, StringComparison.Ordinal));
@@ -43,9 +45,11 @@ public sealed partial class RoslynCodeLinkProvider(FileSystemCodeLinkProvider fa
     private static string Normalize(string symbol)
     {
         var s = symbol.Trim();
-        if (s.StartsWith("global::", StringComparison.Ordinal)) s = s["global::".Length..];
+        if (s.StartsWith("global::", StringComparison.Ordinal))
+            s = s["global::".Length..];
         int paren = s.IndexOf('(');
-        if (paren >= 0) s = s[..paren];
+        if (paren >= 0)
+            s = s[..paren];
         return GenericArgs().Replace(s, "").Trim();
     }
 
@@ -55,14 +59,27 @@ public sealed partial class RoslynCodeLinkProvider(FileSystemCodeLinkProvider fa
         {
             switch (node)
             {
-                case BaseTypeDeclarationSyntax t: yield return Qualify(node, t.Identifier.ValueText); break;
-                case DelegateDeclarationSyntax d: yield return Qualify(node, d.Identifier.ValueText); break;
-                case MethodDeclarationSyntax m: yield return Qualify(node, m.Identifier.ValueText); break;
-                case PropertyDeclarationSyntax p: yield return Qualify(node, p.Identifier.ValueText); break;
-                case EventDeclarationSyntax e: yield return Qualify(node, e.Identifier.ValueText); break;
-                case EnumMemberDeclarationSyntax em: yield return Qualify(node, em.Identifier.ValueText); break;
+                case BaseTypeDeclarationSyntax t:
+                    yield return Qualify(node, t.Identifier.ValueText);
+                    break;
+                case DelegateDeclarationSyntax d:
+                    yield return Qualify(node, d.Identifier.ValueText);
+                    break;
+                case MethodDeclarationSyntax m:
+                    yield return Qualify(node, m.Identifier.ValueText);
+                    break;
+                case PropertyDeclarationSyntax p:
+                    yield return Qualify(node, p.Identifier.ValueText);
+                    break;
+                case EventDeclarationSyntax e:
+                    yield return Qualify(node, e.Identifier.ValueText);
+                    break;
+                case EnumMemberDeclarationSyntax em:
+                    yield return Qualify(node, em.Identifier.ValueText);
+                    break;
                 case BaseFieldDeclarationSyntax f:
-                    foreach (var v in f.Declaration.Variables) yield return Qualify(node, v.Identifier.ValueText);
+                    foreach (var v in f.Declaration.Variables)
+                        yield return Qualify(node, v.Identifier.ValueText);
                     break;
             }
             if (node is RecordDeclarationSyntax { ParameterList: { } pl } rec)
@@ -77,8 +94,10 @@ public sealed partial class RoslynCodeLinkProvider(FileSystemCodeLinkProvider fa
         var parts = new List<string>();
         foreach (var a in includeSelf ? node.AncestorsAndSelf() : node.Ancestors())
         {
-            if (a is BaseTypeDeclarationSyntax t) parts.Add(t.Identifier.ValueText);
-            else if (a is BaseNamespaceDeclarationSyntax ns) parts.Add(ns.Name.ToString());
+            if (a is BaseTypeDeclarationSyntax t)
+                parts.Add(t.Identifier.ValueText);
+            else if (a is BaseNamespaceDeclarationSyntax ns)
+                parts.Add(ns.Name.ToString());
         }
         parts.Reverse();
         parts.Add(name);
