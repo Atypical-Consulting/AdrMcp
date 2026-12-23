@@ -240,7 +240,9 @@ public sealed class AdrRepositoryService : IAdrRepository
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var inBlock = false;
-        foreach (var line in preamble.Split('\n').Skip(1)) // line 0 is the title
+        var lines = preamble.Split('\n');
+        var titleAt = Array.FindIndex(lines, l => l.StartsWith("# ", StringComparison.Ordinal));
+        foreach (var line in lines.Skip(titleAt + 1)) // block starts right after the title
         {
             if (string.IsNullOrWhiteSpace(line))
             {
@@ -262,8 +264,7 @@ public sealed class AdrRepositoryService : IAdrRepository
     /// <summary>Lenient status text for legacy files: strips emphasis/quotes, keeps the first word.</summary>
     private static string NormalizeLegacyStatus(string text)
     {
-        var word = text.Trim().Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
-        return word.Trim('*', '_', '`', '"', '\'', '\u201C', '\u201D').ToLowerInvariant();
+        return Regex.Match(text, "[A-Za-z]+").Value.ToLowerInvariant(); // first word, decoration ignored
     }
 
     private static (AdrStatus Status, List<AdrLink> Links) ParseLegacyStatus(string? statusSection)

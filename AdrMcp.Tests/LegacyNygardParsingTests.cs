@@ -162,6 +162,7 @@ public class LegacyNygardParsingTests
     [InlineData("- Status: accepted (revisit Q3)")]
     [InlineData("- Status: \"accepted\"")]
     [InlineData("- Status: `Accepted`")]
+    [InlineData("- Status: [Accepted].")]
     public void Decorated_status_bullet_parses(string bullet)
     {
         using var env = new TestEnv();
