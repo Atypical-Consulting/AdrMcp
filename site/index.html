@@ -550,10 +550,10 @@
         <div class="pillar reveal">
           <div class="num">Y-STATEMENT</div>
           <h3>One sentence, all the trade-offs</h3>
-          <p>"In the context of …, facing …, we decided for … and neglected …, to achieve …, accepting …", above Context, Decision and Consequences. <span class="mono">template: "y-statement"</span></p>
+          <p>"In the context of …, facing …, we decided for … and neglected …, to achieve …, accepting …" as the Decision, between Context and Consequences. <span class="mono">template: "y-statement"</span></p>
         </div>
       </div>
-      <p class="write-note">Already have a corpus? Frontmatter-less adr-tools/Nygard files and log4brains files (<span class="mono">- Status:</span> / <span class="mono">- Date:</span> metadata bullets) are read as they are, date-prefixed <span class="mono">20240115-slug.md</span> names included: those get ids numbered after the highest plain id, in file-name order. The first previewed write upgrades a file to frontmatter in place, body preserved.</p>
+      <p class="write-note">Already have a corpus? Frontmatter-less adr-tools/Nygard files and log4brains files (<span class="mono">- Status:</span> / <span class="mono">- Date:</span> metadata bullets) are read as they are, date-prefixed <span class="mono">20240115-slug.md</span> names included: those get ids numbered after the highest plain id, in file-name order. The first confirmed write (previewed like any other) upgrades a file to frontmatter in place, body preserved.</p>
     </div>
   </section>
 
@@ -574,7 +574,7 @@
         <div class="pillar reveal">
           <div class="num">ROSLYN</div>
           <h3>C# declarations, not text</h3>
-          <p><span class="mono">--code-link-provider roslyn</span> (or <span class="mono">ADR_CODE_LINK_PROVIDER</span>) parses the <span class="mono">.cs</span> file and matches the symbol against its declarations, by full name or dotted suffix. Syntax only: no MSBuild, no restore, so it runs in the container too.</p>
+          <p><span class="mono">--code-link-provider roslyn</span> (or <span class="mono">ADR_CODE_LINK_PROVIDER</span>) parses the <span class="mono">.cs</span> file and matches the symbol against its declarations, by full name or dotted suffix. Syntax only: no MSBuild, no restore, so it runs in the container too. Non-<span class="mono">.cs</span> refs and refs without a symbol fall back to the filesystem check.</p>
         </div>
       </div>
     </div>
@@ -604,7 +604,7 @@
             <li><b>scope</b> <span class="kw">— filter list, search, index, graph</span></li>
             <li><b>link_adrs</b> <span class="kw">— billing/0001 → auth/0003, both ways</span></li>
             <li><b>render_index</b> <span class="kw">— one README per root</span></li>
-            <li><b>create_adr</b> <span class="kw">— takes the target scope</span></li>
+            <li><b>create_adr</b> <span class="kw">— requires the target scope</span></li>
           </ul>
         </div>
       </div>
@@ -692,6 +692,7 @@
 - <span class="ky">uses</span>: <span class="st">Atypical-Consulting/AdrMcp@v0.4.0</span>
   <span class="ky">with</span>:
     <span class="ky">adr-root</span>: <span class="st">docs/adr</span>
+<span class="cm"># v0.4.0: first release with adr-mcp lint</span>
 <span class="cm"># findings become annotations; errors fail the job</span></code></pre>
         </div>
       </div>
@@ -775,7 +776,7 @@ docker run --rm -p 127.0.0.1:3001:3001 \
   ghcr.io/atypical-consulting/adr-mcp</code></pre>
         </div>
       </div>
-      <p class="write-note">Over HTTP, clients connect to <span class="mono">/mcp</span> with <span class="mono">Authorization: Bearer &lt;token&gt;</span> when <span class="mono">--http-token</span> is set; a missing or wrong token gets 401. A request carrying a non-loopback <span class="mono">Origin</span> header (a browser on another site) gets 403, and writes run one at a time behind a process-wide lock. There is no TLS: put a reverse proxy in front before listening beyond localhost. The tool runs on the .NET 11 and ASP.NET Core 11 runtimes, both included in the .NET 11 SDK; the image is built on <span class="mono">aspnet:11.0</span>.</p>
+      <p class="write-note">Over HTTP, clients connect to <span class="mono">/mcp</span> with <span class="mono">Authorization: Bearer &lt;token&gt;</span> when <span class="mono">--http-token</span> is set; a missing or wrong token gets 401. A request carrying a non-loopback <span class="mono">Origin</span> header (a browser on another site) gets 403, and writes run one at a time behind a process-wide lock. There is no TLS: put a reverse proxy in front before listening beyond localhost. The tool runs on the .NET 11 and ASP.NET Core 11 runtimes, both included in the .NET 11 SDK; the image is built on <span class="mono">aspnet:11.0</span>. Lint, HTTP, resources, prompts, scopes and the Roslyn provider need v0.4.0 or later.</p>
     </div>
   </section>
 
