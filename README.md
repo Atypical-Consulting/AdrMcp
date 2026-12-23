@@ -213,7 +213,7 @@ types, members): a fully-qualified name or any dotted suffix of it (`Ns.Type.Mem
 `Member`) is live, a comment or call site is not. Non-`.cs` refs and refs without a symbol fall back to
 the file-system provider. It reads syntax only — no MSBuild, SDK or restore needed, so it works in the
 Docker image and under `dnx` — which means the ref must point at the file that declares the symbol (no
-partial types across files, inherited or extension members, or `using` aliases). `adr-mcp lint` uses the
+partial types across files, inherited or extension members, or `using` aliases; declarations inside inactive `#if` branches are not seen). `adr-mcp lint` uses the
 same provider. Other providers (e.g. codebase-memory) can be plugged in behind the same interface.
 
 ## Run

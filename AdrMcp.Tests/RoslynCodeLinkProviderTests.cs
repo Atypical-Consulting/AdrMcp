@@ -45,6 +45,7 @@ public sealed class RoslynCodeLinkProviderTests : IDisposable
     [InlineData("Search.cs", "Search()")]
     [InlineData("Repo.cs", "Demo.Data.Repo<T>.Get")]
     [InlineData("Repo.cs", "Repo.Get")]
+    [InlineData("Repo.cs", "global::Demo.Data.Repo<List<int>>.Get")]
     public void Declared_symbols_resolve(string path, string symbol) => Assert.True(Resolves(path, symbol));
 
     [Theory]

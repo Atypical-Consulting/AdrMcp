@@ -50,7 +50,10 @@ public sealed partial class RoslynCodeLinkProvider(FileSystemCodeLinkProvider fa
         int paren = s.IndexOf('(');
         if (paren >= 0)
             s = s[..paren];
-        return GenericArgs().Replace(s, "").Trim();
+        // peel innermost generic argument lists until none are left (handles nested `Foo<List<int>>`)
+        for (string prev = ""; prev != s;)
+        { prev = s; s = GenericArgs().Replace(s, ""); }
+        return s.Trim();
     }
 
     private static IEnumerable<string> DeclaredNames(SyntaxNode root)
@@ -104,6 +107,6 @@ public sealed partial class RoslynCodeLinkProvider(FileSystemCodeLinkProvider fa
         return string.Join('.', parts);
     }
 
-    [GeneratedRegex("<[^>]*>")]
+    [GeneratedRegex("<[^<>]*>")]
     private static partial Regex GenericArgs();
 }
