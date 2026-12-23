@@ -6,7 +6,7 @@ namespace AdrMcp.Services;
 internal static class Map
 {
     public static AdrSummary Summary(Adr a) =>
-        new(a.Id, a.Title, EnumMap.ToWire(a.Status), a.Date == default ? null : a.Date.ToString("yyyy-MM-dd"), a.Tags);
+        new(a.Id, a.Title, EnumMap.ToWire(a.Status), a.Date == default ? null : a.Date.ToString("yyyy-MM-dd"), a.Tags, a.Scope);
 
     public static AdrDetail Detail(Adr a, string content) =>
         new(a.Id,
@@ -17,5 +17,6 @@ internal static class Map
             a.Tags,
             a.Links.Select(l => $"{EnumMap.ToWire(l.Type)} -> {l.TargetId}").ToList(),
             a.CodeRefs,
-            content);
+            content,
+            a.Scope);
 }

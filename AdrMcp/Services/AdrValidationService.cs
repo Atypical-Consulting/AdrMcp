@@ -25,10 +25,10 @@ public sealed class AdrValidationService : IAdrValidator
         RequireOneOf(adr, DecisionHeadings, issues);
         RequireOneOf(adr, ConsequencesHeadings, issues);
 
-        if (all.Count(a => a.Id == adr.Id) > 1)
+        if (all.Count(a => a.Id == adr.Id && a.Scope == adr.Scope) > 1)
             issues.Add(new(ValidationSeverity.Error, $"Duplicate ADR id {adr.Id}."));
 
-        var ids = all.Select(a => a.Id).ToHashSet();
+        var ids = all.Where(a => a.Scope == adr.Scope).Select(a => a.Id).ToHashSet();
         foreach (var link in adr.Links)
             if (!ids.Contains(link.TargetId))
                 issues.Add(new(ValidationSeverity.Error,

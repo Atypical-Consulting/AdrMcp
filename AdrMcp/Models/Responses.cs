@@ -1,7 +1,10 @@
+using System.Text.Json.Serialization;
+
 namespace AdrMcp.Models;
 
 /// <summary>Compact ADR listing row.</summary>
-public sealed record AdrSummary(int Id, string Title, string Status, string? Date, IReadOnlyList<string> Tags);
+public sealed record AdrSummary(int Id, string Title, string Status, string? Date, IReadOnlyList<string> Tags,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Scope = null);
 
 /// <summary>Full ADR view (or selected sections when requested).</summary>
 public sealed record AdrDetail(
@@ -13,7 +16,8 @@ public sealed record AdrDetail(
     IReadOnlyList<string> Tags,
     IReadOnlyList<string> Links,
     IReadOnlyList<CodeRef> CodeRefs,
-    string Content);
+    string Content,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Scope = null);
 
 /// <summary>One decision-log / timeline entry.</summary>
 public sealed record IndexEntry(int Id, string Title, string Status, string? Date);

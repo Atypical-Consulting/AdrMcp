@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AdrMcp.Interfaces;
 using AdrMcp.Models;
+using ModelContextProtocol;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 
@@ -50,13 +51,45 @@ public sealed class AdrRepositoryService : IAdrRepository
 
     public string AdrRoot => _options.Root;
 
-    public IReadOnlyList<Adr> LoadAll()
+    public IReadOnlyList<string> Scopes =>
+        _options.IsMultiRoot ? _options.Roots.Select(r => r.Name!).ToList() : [];
+
+    public string RootFor(string? scope)
     {
-        if (!Directory.Exists(AdrRoot))
-            return Array.Empty<Adr>();
+        if (!_options.IsMultiRoot)
+        {
+            if (scope is not null) throw new McpException("Scopes require more than one --adr-root.");
+            return AdrRoot;
+        }
+        var spec = _options.Roots.FirstOrDefault(r => string.Equals(r.Name, scope, StringComparison.OrdinalIgnoreCase));
+        return spec?.Path ?? throw new McpException(
+            $"Unknown scope '{scope}'. Known scopes: {string.Join(", ", Scopes)}.");
+    }
+
+    public IReadOnlyList<Adr> LoadAll(string? scope = null)
+    {
+        var roots = _options.Roots;
+        if (scope is not null)
+        {
+            RootFor(scope); // validates
+            roots = roots.Where(r => string.Equals(r.Name, scope, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
 
         var adrs = new List<Adr>();
-        foreach (var path in Directory.EnumerateFiles(AdrRoot, "*.md"))
+        foreach (var spec in roots)
+            foreach (var adr in LoadRoot(spec.Path).OrderBy(a => a.Id))
+            {
+                adr.Scope = _options.IsMultiRoot ? spec.Name : null;
+                adrs.Add(adr);
+            }
+        return adrs;
+    }
+
+    private IEnumerable<Adr> LoadRoot(string root)
+    {
+        if (!Directory.Exists(root)) yield break;
+
+        foreach (var path in Directory.EnumerateFiles(root, "*.md"))
         {
             var name = Path.GetFileName(path);
             if (name.Equals("README.md", StringComparison.OrdinalIgnoreCase) ||
@@ -64,9 +97,8 @@ public sealed class AdrRepositoryService : IAdrRepository
                 continue;
 
             var adr = TryParse(path);
-            if (adr is not null) adrs.Add(adr);
+            if (adr is not null) yield return adr;
         }
-        return adrs.OrderBy(a => a.Id).ToList();
     }
 
     public Adr? Find(string idOrSlug)
@@ -74,6 +106,29 @@ public sealed class AdrRepositoryService : IAdrRepository
         var all = LoadAll();
         var key = idOrSlug.Trim();
 
+        if (_options.IsMultiRoot)
+        {
+            int slash = key.IndexOf('/');
+            if (slash > 0)
+            {
+                var scope = key[..slash];
+                var inScope = all.Where(a => string.Equals(a.Scope, scope, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (inScope.Count > 0) return FindIn(inScope, key[(slash + 1)..]);
+            }
+
+            var hits = all.Select(a => (adr: a, one: FindIn([a], key))).Where(t => t.one is not null)
+                .Select(t => t.adr).ToList();
+            if (hits.Count > 1)
+                throw new McpException(
+                    $"ADR '{key}' is ambiguous: {string.Join(", ", hits.Select(a => $"{a.Scope}/{a.Id:D4}"))}. Qualify it as scope/id.");
+            return hits.FirstOrDefault();
+        }
+
+        return FindIn(all, key);
+    }
+
+    private static Adr? FindIn(IReadOnlyList<Adr> all, string key)
+    {
         if (int.TryParse(key, out var id))
         {
             var byId = all.FirstOrDefault(a => a.Id == id);
@@ -84,13 +139,15 @@ public sealed class AdrRepositoryService : IAdrRepository
                ?? all.FirstOrDefault(a => a.FileName.Equals(key, StringComparison.OrdinalIgnoreCase));
     }
 
-    public int NextId()
+    public int NextId(string? scope = null)
     {
-        var all = LoadAll();
+        if (_options.IsMultiRoot && scope is null)
+            throw new McpException($"Specify a scope: {string.Join(", ", Scopes)}.");
+        var all = LoadAll(scope);
         return all.Count == 0 ? 1 : all.Max(a => a.Id) + 1;
     }
 
-    public string PathFor(Adr adr) => Path.Combine(AdrRoot, adr.FileName);
+    public string PathFor(Adr adr) => Path.Combine(RootFor(adr.Scope), adr.FileName);
 
     public string ReadRaw(Adr adr)
     {
@@ -100,7 +157,7 @@ public sealed class AdrRepositoryService : IAdrRepository
 
     public void Save(Adr adr)
     {
-        Directory.CreateDirectory(AdrRoot);
+        Directory.CreateDirectory(RootFor(adr.Scope));
         var path = PathFor(adr);
         File.WriteAllText(path, Render(adr), new UTF8Encoding(false));
         adr.FilePath = path;

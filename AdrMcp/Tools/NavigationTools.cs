@@ -28,9 +28,10 @@ public sealed class NavigationTools
         [Description("Filter by status: proposed, accepted, rejected, deprecated, superseded.")] string? status = null,
         [Description("Filter to ADRs carrying this tag.")] string? tag = null,
         [Description("Only ADRs dated on/after this ISO date (yyyy-MM-dd).")] string? since = null,
-        [Description("Only ADRs dated on/before this ISO date (yyyy-MM-dd).")] string? until = null)
+        [Description("Only ADRs dated on/before this ISO date (yyyy-MM-dd).")] string? until = null,
+        [Description("Only ADRs in this scope (multi-root servers).")] string? scope = null)
     {
-        IEnumerable<Adr> adrs = _repo.LoadAll();
+        IEnumerable<Adr> adrs = _repo.LoadAll(scope);
 
         if (!string.IsNullOrWhiteSpace(status))
         {
@@ -50,7 +51,7 @@ public sealed class NavigationTools
     [McpServerTool(Name = "get_adr", ReadOnly = true, Idempotent = true)]
     [Description("Get a single ADR by id or slug. Pass 'sections' to return only specific ## sections (token-efficient).")]
     public AdrDetail GetAdr(
-        [Description("ADR id (e.g. 7) or slug (e.g. use-postgres).")] string idOrSlug,
+        [Description("ADR id (e.g. 7), slug (e.g. use-postgres), or scope/id on multi-root servers (e.g. billing/0007).")] string idOrSlug,
         [Description("Optional list of section headings to return instead of the full body.")] string[]? sections = null)
     {
         var adr = _repo.Find(idOrSlug) ?? throw new McpException($"ADR '{idOrSlug}' not found.");

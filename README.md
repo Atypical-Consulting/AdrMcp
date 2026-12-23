@@ -127,13 +127,13 @@ Everything is git-native, human-readable, and diff-able — no database.
 
 | Tool | Kind | Description |
 | --- | --- | --- |
-| `list_adrs` | read | List/filter ADRs (status, tag, date range) |
+| `list_adrs` | read | List/filter ADRs (status, tag, date range, `scope`) |
 | `get_adr` | read | Get one ADR; optionally only selected `##` sections |
 | `search_adrs` | read | Lexical (default) or `semantic` term-vector search |
 | `get_adr_index` | read | The decision log / timeline |
 | `find_related_adrs` | read | Incoming/outgoing links + supersession chain |
 | `get_adr_graph` | read | Full relationship graph (nodes + typed edges) |
-| `create_adr` | write | Create an ADR from a template (`madr` or `nygard`) |
+| `create_adr` | write | Create an ADR from a template (`madr` or `nygard`); `scope` on multi-root servers |
 | `update_adr` | write | Replace/append a single `##` section |
 | `set_status` | write | Transition status (enforces the lifecycle) |
 | `supersede_adr` | write | Create replacement + mark old superseded + link, in one call |
@@ -155,8 +155,22 @@ Resolved in order: CLI arg → env var → default.
 
 | Setting | CLI | Env | Default |
 | --- | --- | --- | --- |
-| ADR root | `--adr-root <path>` | `ADR_ROOT` | `<repo>/docs/adr` |
+| ADR root | `--adr-root <path>` (repeatable; `name=path`) | `ADR_ROOT` (list separated by `:` on Unix, `;` on Windows) | `<repo>/docs/adr` |
 | Repo root (for `code_refs`) | `--repo-root <path>` | `ADR_REPO_ROOT` | current directory |
+
+### Multiple ADR roots (monorepos)
+
+Repeat `--adr-root` (or list several paths in `ADR_ROOT`) to serve one root per **scope**:
+
+```json
+"args": ["--adr-root", "services/billing/docs/adr", "--adr-root", "auth=services/identity/docs/adr"]
+```
+
+A scope name is explicit (`name=path`) or derived: `services/billing/docs/adr` becomes `billing`,
+any other path uses its last segment. Duplicate names are rejected. Each root is numbered
+independently, ADRs are addressed as `scope/id` (e.g. `billing/0007`; a bare id matching several
+scopes is an error), `list_adrs` takes a `scope` filter, and `create_adr` requires `scope`.
+Links between scopes are not supported yet. With a single root nothing changes.
 
 ### Code-linking is provider-based
 
