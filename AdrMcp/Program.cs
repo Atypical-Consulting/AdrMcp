@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-var options = AdrOptions.Resolve(args);
 bool lint = args.Length > 0 && args[0] == "lint";
+var options = AdrOptions.Resolve(args, Environment.GetEnvironmentVariable, validateTransport: !lint);
 
 // Streamable HTTP is opt-in (--transport http); stdio stays the default.
 if (!lint && options.Transport == "http")

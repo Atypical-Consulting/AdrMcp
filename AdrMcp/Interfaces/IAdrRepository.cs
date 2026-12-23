@@ -32,6 +32,12 @@ public interface IAdrRepository
     /// <summary>Persists an ADR to disk (creating the root directory if needed).</summary>
     void Save(Adr adr);
 
+    /// <summary>
+    /// Runs a read-modify-write (e.g. <see cref="NextId"/> then <see cref="Save"/>) with all other
+    /// exclusive sections blocked, so concurrent HTTP sessions cannot collide. Re-entrant.
+    /// </summary>
+    T Exclusive<T>(Func<T> body);
+
     /// <summary>Reads the current on-disk content of an ADR file, or empty if it does not exist.</summary>
     string ReadRaw(Adr adr);
 }

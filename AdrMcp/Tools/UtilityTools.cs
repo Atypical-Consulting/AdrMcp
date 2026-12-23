@@ -22,22 +22,25 @@ public sealed class UtilityTools
         [Description("Preview only (default true). Set false to write README.md.")] bool previewOnly = true,
         [Description("Only render this scope's index (multi-root servers).")] string? scope = null)
     {
-        var commit = !previewOnly;
-        if (_repo.Scopes.Count == 0 && scope is null)
+        return _repo.Exclusive(() =>
         {
-            var all = _repo.LoadAll();
-            return Authoring.Result(commit, $"render decision index ({all.Count} ADRs)", RenderOne(all, _repo.AdrRoot, commit));
-        }
+            var commit = !previewOnly;
+            if (_repo.Scopes.Count == 0 && scope is null)
+            {
+                var all = _repo.LoadAll();
+                return Authoring.Result(commit, $"render decision index ({all.Count} ADRs)", RenderOne(all, _repo.AdrRoot, commit));
+            }
 
-        var changes = new List<FileChange>();
-        var total = 0;
-        foreach (var s in scope is null ? _repo.Scopes : [scope])
-        {
-            var adrs = _repo.LoadAll(s); // validates the scope name
-            total += adrs.Count;
-            changes.Add(RenderOne(adrs, _repo.RootFor(s), commit));
-        }
-        return Authoring.Result(commit, $"render decision index ({total} ADRs)", changes.ToArray());
+            var changes = new List<FileChange>();
+            var total = 0;
+            foreach (var s in scope is null ? _repo.Scopes : [scope])
+            {
+                var adrs = _repo.LoadAll(s); // validates the scope name
+                total += adrs.Count;
+                changes.Add(RenderOne(adrs, _repo.RootFor(s), commit));
+            }
+            return Authoring.Result(commit, $"render decision index ({total} ADRs)", changes.ToArray());
+        });
     }
 
     private static FileChange RenderOne(IReadOnlyList<Adr> all, string root, bool commit)
