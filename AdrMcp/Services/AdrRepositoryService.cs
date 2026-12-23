@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using AdrMcp.Interfaces;
@@ -168,9 +169,10 @@ public sealed class AdrRepositoryService : IAdrRepository
     }
 
     /// <summary>
-    /// Fallback for classic Nygard-style ADRs (no YAML frontmatter): title/date/status are
-    /// recovered from the body text. Only fires for files matching the conventional
-    /// <c>NNNN-slug.md</c> naming — anything else (README.md, template.md, unrelated notes)
+    /// Fallback for classic Nygard-style ADRs (no YAML frontmatter): title/date/status are recovered
+    /// from the body text, and log4brains-style metadata bullets (<c>- Status:</c>, <c>- Date:</c>,
+    /// <c>- Deciders:</c>, <c>- Tags:</c>) under the title are read too. Only fires for files matching
+    /// the conventional NNNN-slug.md naming — anything else (README.md, template.md, unrelated notes)
     /// still returns null, unchanged from prior behavior.
     /// </summary>
     private static Adr? TryParseLegacyNygard(string path, string text)
@@ -188,11 +190,28 @@ public sealed class AdrRepositoryService : IAdrRepository
         var title = titleMatch.Success ? titleMatch.Groups["title"].Value.Trim() : rawTitle;
 
         var preamble = body.Split("\n##", 2)[0];
-        var dateMatch = LegacyDateLine.Match(preamble);
-        var date = dateMatch.Success && DateOnly.TryParse(dateMatch.Groups["date"].Value, out var d)
-            ? d : default;
+        var meta = ReadMetadataBullets(preamble);
 
-        var (status, links) = ParseLegacyStatus(MarkdownSections.GetSection(body, "Status"));
+        var date = default(DateOnly);
+        if (meta.TryGetValue("date", out var dateText)
+            && DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var bulletDate))
+        {
+            date = bulletDate;
+        }
+        else if (meta.Count > 0
+                 && fileName.Length > 8 && fileName[8] == '-'
+                 && DateOnly.TryParseExact(fileName[..8], "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var nameDate))
+        {
+            date = nameDate;
+        }
+        else
+        {
+            var dateMatch = LegacyDateLine.Match(preamble);
+            if (dateMatch.Success && DateOnly.TryParse(dateMatch.Groups["date"].Value, out var d)) date = d;
+        }
+
+        var (status, links) = ParseLegacyStatus(
+            meta.TryGetValue("status", out var statusText) ? statusText : MarkdownSections.GetSection(body, "Status"));
 
         return new Adr
         {
@@ -201,10 +220,29 @@ public sealed class AdrRepositoryService : IAdrRepository
             Title = string.IsNullOrWhiteSpace(title) ? slug : title,
             Status = status,
             Date = date,
+            Deciders = meta.TryGetValue("deciders", out var deciders)
+                ? deciders.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
+                : new(),
+            Tags = meta.TryGetValue("tags", out var tags)
+                ? tags.Split(new[] { ',', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
+                : new(),
             Links = links,
             Body = body,
             FilePath = path
         };
+    }
+
+    /// <summary>Reads log4brains metadata bullets from a preamble; first occurrence of each key wins.</summary>
+    private static Dictionary<string, string> ReadMetadataBullets(string preamble)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match m in LegacyMetaBullet.Matches(preamble))
+        {
+            var key = m.Groups["key"].Value;
+            if (result.ContainsKey(key)) continue;
+            result[key] = LegacyHtmlComment.Replace(m.Groups["value"].Value, "").Trim();
+        }
+        return result;
     }
 
     private static (AdrStatus Status, List<AdrLink> Links) ParseLegacyStatus(string? statusSection)
@@ -260,4 +298,8 @@ public sealed class AdrRepositoryService : IAdrRepository
         public string? Symbol { get; set; }
         public int? Line { get; set; }
     }
+
+    private static readonly Regex LegacyMetaBullet =
+            new(@"(?im)^[ \t]*[-*][ \t]+(?<key>Status|Date|Deciders|Tags)[ \t]*:[ \t]*(?<value>.*?)[ \t]*$",
+                RegexOptions.Compiled);
 }
