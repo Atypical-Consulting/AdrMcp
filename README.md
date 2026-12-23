@@ -72,6 +72,7 @@ ADRs into live tools your AI agent can use: search, author, validate, link, and 
 - **Conflict & coverage analysis** — `detect_conflicts` surfaces contradictory accepted decisions; `coverage_report` highlights ADR coverage gaps by architectural area.
 - **Preview-by-default writes** — every mutating tool defaults to `previewOnly: true` and returns a unified diff before anything touches disk.
 - **Stdio or HTTP** — stdio by default; opt in to MCP Streamable HTTP with `--transport http` (loopback by default, optional bearer token).
+- **Skills as MCP prompts** — the same three workflows are served via `prompts/list` / `prompts/get` for clients that are not Claude Code.
 - **Ships as a dotnet tool, NuGet package, and Docker image**, plus three bundled Claude Code skills (`adr-author`, `adr-review`, `adr-supersede`) for the judgment layer on top of the raw tools.
 
 ## The problem
@@ -349,6 +350,16 @@ automatically in Claude Code when the connected AdrMcp server is available:
 | `adr-author` | "write an ADR", "record this decision" | Decide if a decision warrants an ADR, frame a sharp Context/Decision/Consequences, draft via `create_adr` + `validate_adr` |
 | `adr-review` | "review this ADR", "does this decision hold up" | Structural + substantive critique against a rubric, using `validate_adr` / `detect_conflicts` |
 | `adr-supersede` | "we changed our mind", "retire this decision" | Pick the right lifecycle move and drive `supersede_adr` / `set_status` with correct linking |
+
+**Also served as MCP prompts.** Every other client (Claude Desktop, VS Code, Cursor, custom agents)
+gets the same workflows through `prompts/list` / `prompts/get`, generated from the very same
+`SKILL.md` files (embedded at build time, frontmatter stripped):
+
+| Prompt | Arguments |
+| --- | --- |
+| `adr-author` | `title` (optional), `context` (optional) |
+| `adr-review` | `idOrSlug` (required; `scope/id` on multi-root servers) |
+| `adr-supersede` | `idOrSlug` (required; `scope/id` on multi-root servers), `newTitle` (optional) |
 
 ## Develop
 
