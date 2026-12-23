@@ -24,7 +24,7 @@ public sealed record AdrOptions(string Root, string RepoRoot)
         return new AdrOptions(Path.GetFullPath(root), Path.GetFullPath(repoRoot));
     }
 
-    private static string? ArgValue(string[] args, string name)
+    internal static string? ArgValue(string[] args, string name)
     {
         for (int i = 0; i < args.Length - 1; i++)
             if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase))
