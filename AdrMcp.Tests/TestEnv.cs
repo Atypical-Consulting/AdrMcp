@@ -25,6 +25,7 @@ internal sealed class TestEnv : IDisposable
     public AuthoringTools Authoring { get; }
     public IntelligenceTools Intelligence { get; }
     public UtilityTools Utility { get; }
+    public AdrResources Resources { get; }
 
     public TestEnv()
     {
@@ -45,6 +46,7 @@ internal sealed class TestEnv : IDisposable
         Authoring = new AuthoringTools(Repo, Templates);
         Intelligence = new IntelligenceTools(Repo, Validator, Search, CodeLinks, Templates, Options);
         Utility = new UtilityTools(Repo);
+        Resources = new AdrResources(Repo, Graph);
     }
 
     /// <summary>Creates and commits an ADR, returning its id.</summary>

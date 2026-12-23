@@ -22,17 +22,7 @@ public sealed class UtilityTools
         [Description("Preview only (default true). Set false to write README.md.")] bool previewOnly = true)
     {
         var all = _repo.LoadAll();
-        var sb = new StringBuilder();
-        sb.AppendLine("# Architectural Decision Records");
-        sb.AppendLine();
-        sb.AppendLine("| ID | Title | Status | Date |");
-        sb.AppendLine("| --- | --- | --- | --- |");
-        foreach (var a in all.OrderBy(a => a.Id))
-        {
-            var date = a.Date == default ? "" : a.Date.ToString("yyyy-MM-dd");
-            sb.AppendLine($"| {a.Id:D4} | [{a.Title}]({a.FileName}) | {EnumMap.ToWire(a.Status)} | {date} |");
-        }
-        var proposed = sb.ToString().Replace("\r\n", "\n").TrimEnd() + "\n";
+        var proposed = AdrIndexMarkdown.Render(all);
 
         var path = Path.Combine(_repo.AdrRoot, "README.md");
         var current = File.Exists(path) ? File.ReadAllText(path) : "";
