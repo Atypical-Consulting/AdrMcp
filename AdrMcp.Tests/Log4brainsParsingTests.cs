@@ -211,4 +211,26 @@ public class Log4brainsParsingTests
         Assert.Equal(AdrStatus.Deprecated, adr.Status);
         Assert.Equal(3, env.Repo.NextId());
     }
+
+    [Fact]
+    public void Frontmatter_date_prefixed_file_ignores_a_pinned_date_id_and_resolves_by_bare_date()
+    {
+        using var env = new TestEnv();
+        Write(env, "0001-plain.md", "# Plain\n\n## Status\n\nAccepted\n");
+        Write(env, "20240115-x.md", "---\nid: 20240115\ntitle: X\nstatus: accepted\n---\n\n# X\n");
+
+        Assert.Equal(2, env.Repo.Find("20240115")!.Id);
+        Assert.Equal(3, env.Repo.NextId());
+    }
+
+    [Fact]
+    public void Legacy_supersession_link_to_a_date_prefixed_file_is_remapped()
+    {
+        using var env = new TestEnv();
+        Write(env, "20240115-a.md", Log4brainsAdr.Replace("- Status: accepted", "- Status: superseded by [20240201-b](20240201-b.md)"));
+        Write(env, "20240201-b.md", Log4brainsAdr);
+
+        var a = env.Repo.Find("20240115-a")!;
+        Assert.Contains(a.Links, l => l.TargetId == env.Repo.Find("20240201-b")!.Id);
+    }
 }

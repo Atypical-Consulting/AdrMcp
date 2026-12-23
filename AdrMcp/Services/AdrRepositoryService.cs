@@ -108,6 +108,16 @@ public sealed class AdrRepositoryService : IAdrRepository
         foreach (var adr in adrs.Where(a => a.Id == 0 && a.FileNameOverride is not null)
                      .OrderBy(a => a.FileNameOverride, StringComparer.Ordinal))
             adr.Id = next++;
+
+        // Legacy "Superseded by [20240120-slug]" notes record the raw date as the target: point it at
+        // the date-prefixed file's assigned id when exactly one file carries that date.
+        var byDate = adrs.Where(a => a.FileNameOverride is not null)
+            .GroupBy(a => a.FileNameOverride![..8]).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single().Id);
+        foreach (var adr in adrs)
+            for (var i = 0; i < adr.Links.Count; i++)
+                if (adr.Links[i].TargetId >= 10_000_000
+                    && byDate.TryGetValue(adr.Links[i].TargetId.ToString(CultureInfo.InvariantCulture), out var target))
+                    adr.Links[i] = adr.Links[i] with { TargetId = target };
         return adrs;
     }
 
@@ -149,6 +159,11 @@ public sealed class AdrRepositoryService : IAdrRepository
             var byId = all.FirstOrDefault(a => a.Id == id);
             if (byId is not null) return byId;
         }
+
+        var byDate = key.Length == 8 && int.TryParse(key, out _)
+            ? all.Where(a => a.FileNameOverride is not null && a.FileNameOverride.StartsWith(key + "-", StringComparison.Ordinal)).ToList()
+            : [];
+        if (byDate.Count == 1) return byDate[0]; // old addressing by the bare date, when unambiguous
 
         return all.FirstOrDefault(a => a.Slug.Equals(key, StringComparison.OrdinalIgnoreCase))
                ?? all.FirstOrDefault(a => a.FileName.Equals(key, StringComparison.OrdinalIgnoreCase))
@@ -216,6 +231,8 @@ public sealed class AdrRepositoryService : IAdrRepository
         var fileName = Path.GetFileNameWithoutExtension(path);
 
         int id = dto.Id;
+        // An id pinned by the pre-synthetic behaviour (== the date prefix) is a date, not an id.
+        if (IsDatePrefixed(fileName) && fileName[..8] == id.ToString(CultureInfo.InvariantCulture)) id = 0;
         string slug = fileName;
         var fnMatch = Regex.Match(fileName, @"^(?<id>\d+)-(?<slug>.+)$");
         var datePrefixed = IsDatePrefixed(fileName);
