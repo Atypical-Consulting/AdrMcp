@@ -13,3 +13,4 @@
 | 0008 | [Offer Streamable HTTP as an opt-in transport, loopback by default](0008-offer-streamable-http-as-an-opt-in-transport-loopback-by-default.md) | accepted | 2026-12-23 |
 | 0009 | [Serve the ADR skills as MCP prompts from a single source](0009-serve-the-adr-skills-as-mcp-prompts-from-a-single-source.md) | accepted | 2026-12-23 |
 | 0010 | [Support multiple ADR roots as scopes with per-root numbering](0010-support-multiple-adr-roots-as-scopes-with-per-root-numbering.md) | accepted | 2026-12-23 |
+| 0031 | [Every repository has a CODEOWNERS](0031-every-repository-has-a-codeowners.md) | accepted | 2026-12-09 |

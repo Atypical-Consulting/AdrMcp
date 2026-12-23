@@ -31,9 +31,10 @@ public class RepoAdrCorpusTests
     [Fact]
     public void Repo_records_its_architecture_decisions()
     {
-        var all = Repo.LoadAll();
-        Assert.True(all.Count >= 11);
-        Assert.Equal(Enumerable.Range(0, all.Count), all.Select(a => a.Id).OrderBy(i => i));
+        // Portfolio decisions (tagged subject:*) are copied verbatim and keep their portfolio number.
+        var own = Repo.LoadAll().Where(a => !a.Tags.Any(t => t.StartsWith("subject:"))).ToList();
+        Assert.True(own.Count >= 11);
+        Assert.Equal(Enumerable.Range(0, own.Count), own.Select(a => a.Id).OrderBy(i => i));
     }
 
     [Fact]

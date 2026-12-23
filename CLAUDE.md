@@ -48,7 +48,8 @@ used by both transports.
 
 ## Storage format
 
-The repo's own ADRs (`docs/adr/`, 0000-0010) are guarded by `AdrMcp.Tests/RepoAdrCorpusTests.cs`: a rename
+The repo's own ADRs (`docs/adr/`, 0000-0010, plus portfolio decisions
+copied verbatim under their portfolio number and tagged `subject:*`, e.g. 0031) are guarded by `AdrMcp.Tests/RepoAdrCorpusTests.cs`: a rename
 that breaks a `code_refs` symbol, a one-sided link, or a new ADR without an index row fails the suite.
 Update the ADR in the same PR.
 
