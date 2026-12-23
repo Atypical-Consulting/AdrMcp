@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using AdrMcp.Models;
 using AdrMcp.Services;
@@ -127,5 +128,30 @@ public class LintCommandTests
         var e = new StringWriter();
         Assert.Equal(2, LintCommand.Run(linter, missing, [], new StringWriter(), e));
         Assert.StartsWith("adr-mcp lint:", e.ToString());
+    }
+
+    private static (int Code, string Out) RunProcess(TestEnv env)
+    {
+        var psi = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardInput = true };
+        foreach (var a in new[] { McpServerIntegrationTests.ServerDll(), "lint", "--adr-root", env.Root, "--repo-root", env.RepoRoot })
+            psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        p.StandardInput.Close();
+        var output = p.StandardOutput.ReadToEndAsync();
+        if (!p.WaitForExit(60_000)) { p.Kill(true); Assert.Fail("lint process did not exit"); }
+        return (p.ExitCode, output.Result);
+    }
+
+    [Fact]
+    public void Built_dll_dispatches_lint_subcommand()
+    {
+        using var stale = StaleEnv();
+        var r = RunProcess(stale);
+        Assert.Equal(1, r.Code);
+        Assert.Contains("[stale-code-ref]", r.Out);
+
+        using var clean = new TestEnv();
+        clean.Create("Clean");
+        Assert.Equal(0, RunProcess(clean).Code);
     }
 }

@@ -9,7 +9,7 @@ namespace AdrMcp.Tests;
 /// </summary>
 public class McpServerIntegrationTests
 {
-    private static string ServerDll()
+    internal static string ServerDll()
     {
         // The test build copies AdrMcp.dll next to the test assembly (project reference).
         var dir = AppContext.BaseDirectory;

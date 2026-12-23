@@ -26,7 +26,10 @@ stdio MCP host.
   - `UtilityTools` — `render_index`, `diff_adr`
   Tool methods are annotated with `[McpServerTool]`; every parameter carries a
   `[Description]`.
-- **`AdrMcp/Services/`** — business logic: `AdrRepositoryService`,
+- **`AdrMcp/LintCommand.cs`** — `adr-mcp lint` CLI. `Program.cs` dispatches a leading `lint`
+  arg to it (no MCP host), backed by `Services/AdrLinter` + `LintFormatter`; the stdio MCP
+  server stays the default when there is no subcommand.
+- **`AdrMcp/Services/`** — business logic: `AdrLinter`, `AdrRepositoryService`,
   `AdrValidationService`, `AdrGraphService`, `AdrTemplateService`,
   `AdrLifecycle`, `SearchService`, `FileSystemCodeLinkProvider`,
   `LexicalEmbeddingProvider`, plus helpers (`DiffUtil`, `MarkdownSections`,

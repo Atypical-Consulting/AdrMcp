@@ -63,6 +63,7 @@ ADRs into live tools your AI agent can use: search, author, validate, link, and 
 
 ## Features
 
+- **CI lint** — `adr-mcp lint` validates every ADR, its links and `code_refs` without an MCP client; `--format text|json|github`, non-zero exit on errors.
 - **Read & search ADRs** — `list_adrs`, `get_adr`, `search_adrs` (lexical or semantic), and `get_adr_index` for the full decision timeline.
 - **Author from a template** — `create_adr` drafts MADR- or Nygard-format ADRs; `update_adr` replaces or appends a single section.
 - **Lifecycle-aware transitions** — `set_status` enforces the ADR lifecycle; `supersede_adr` creates the replacement and marks/links the old one superseded in a single call.
@@ -175,6 +176,24 @@ dotnet run --project AdrMcp -- --adr-root ./docs/adr
 dotnet tool install -g AdrMcp
 adr-mcp --adr-root ./docs/adr
 ```
+
+### Lint (CI)
+
+```bash
+adr-mcp lint [--adr-root <path>] [--repo-root <path>] [--format text|json|github]
+```
+
+Runs every ADR check without starting the MCP server; with no subcommand `adr-mcp` serves MCP as before.
+
+| Check | Finds | Severity |
+| --- | --- | --- |
+| `validate` | missing sections/title/date, duplicate ids, dangling links, superseded without `superseded-by` | as reported by the validator |
+| `one-sided-link` | a link with no inverse link on its target | warning |
+| `stale-code-ref` | a `code_refs` entry (non-rejected ADR) that no longer resolves | error |
+
+Formats: `text` (default), `json` (`errors`, `warnings`, `findings`), `github` (workflow-command annotations for Actions).
+
+Exit codes: `0` no errors, `1` at least one error finding, `2` unknown `--format` or ADR root not found.
 
 ### MCP client config
 
