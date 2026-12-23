@@ -66,7 +66,7 @@ public sealed record AdrOptions(string Root, string RepoRoot)
         path = Path.GetFullPath(path);
         if (name is null)
         {
-            var seg = path.Split('/', '\\', StringSplitOptions.RemoveEmptyEntries);
+            var seg = path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
             name = seg.Length == 0 ? "root" : seg.Length >= 3 && seg[^1] == "adr" && seg[^2] == "docs" ? seg[^3] : seg[^1];
         }
         return new AdrRootSpec(name, path);
