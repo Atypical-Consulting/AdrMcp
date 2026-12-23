@@ -21,13 +21,13 @@ public sealed class AuthoringTools
     }
 
     [McpServerTool(Name = "create_adr", Destructive = false)]
-    [Description("Create a new ADR from a template (madr or nygard). Previews the file by default; set preview_only=false to write it.")]
+    [Description("Create a new ADR from a template (madr, nygard or y-statement). Previews the file by default; set preview_only=false to write it.")]
     public MutationResult CreateAdr(
         [Description("The decision title, e.g. 'Use PostgreSQL for persistence'.")] string title,
         [Description("Context and problem statement.")] string? context = null,
         [Description("The decision / chosen option.")] string? decision = null,
         [Description("Resulting consequences (good and bad).")] string? consequences = null,
-        [Description("Template: 'madr' (default) or 'nygard'.")] string template = "madr",
+        [Description("Template: 'madr' (default), 'nygard', or 'y-statement'.")] string template = "madr",
         [Description("Considered options (for the MADR template).")] string[]? options = null,
         [Description("Tags / architectural areas.")] string[]? tags = null,
         [Description("Deciders (people/roles).")] string[]? deciders = null,
@@ -98,7 +98,7 @@ public sealed class AuthoringTools
         [Description("Context of the new decision.")] string? context = null,
         [Description("The new decision.")] string? decision = null,
         [Description("Consequences of the new decision.")] string? consequences = null,
-        [Description("Template: 'madr' (default) or 'nygard'.")] string template = "madr",
+        [Description("Template: 'madr' (default), 'nygard', or 'y-statement'.")] string template = "madr",
         [Description("Tags for the new ADR.")] string[]? tags = null,
         [Description("Preview only (default true). Set false to write to disk.")] bool previewOnly = true)
     {
@@ -163,5 +163,10 @@ public sealed class AuthoringTools
     }
 
     private static TemplateKind ParseTemplate(string template) =>
-        template.Trim().ToLowerInvariant() is "nygard" ? TemplateKind.Nygard : TemplateKind.Madr;
+        template.Trim().ToLowerInvariant() switch
+        {
+            "nygard" => TemplateKind.Nygard,
+            "y-statement" or "ystatement" or "y" => TemplateKind.YStatement,
+            _ => TemplateKind.Madr
+        };
 }
